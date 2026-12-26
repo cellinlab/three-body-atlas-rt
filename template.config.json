@@ -1,9 +1,9 @@
 {
-  "stage": "template",
+  "stage": "project",
   "owner": "cell",
   "project": {
-    "name": "",
-    "summary": ""
+    "name": "Three Body Atlas RT",
+    "summary": "从亚洲一号的公交车后抬头，看见八公里外倒悬的城市。用 ThreeRT 和 Three.js 漫游《三体》的掩体世界。"
   },
   "cell": {
     "links": [

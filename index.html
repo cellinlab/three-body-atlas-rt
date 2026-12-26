@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+    <link rel="icon" href="data:," />
+    <title>亚洲一号 · Three Body Atlas RT</title>
+    <link rel="stylesheet" href="./src/style.css" />
+  </head>
+  <body>
+    <div id="loading">正在构建亚洲一号</div>
+    <main id="hud">
+      <header>
+        <div class="mark">
+          <svg viewBox="0 0 48 48" aria-hidden="true" class="emblem">
+            <circle cx="24" cy="24" r="16" />
+            <ellipse cx="24" cy="24" rx="24" ry="6" transform="rotate(-34 24 24)" />
+            <circle fill="currentColor" cx="12" cy="13.4" r="2.1" />
+            <circle fill="currentColor" cx="34.5" cy="36" r="1.6" />
+            <circle fill="currentColor" cx="24" cy="24" r="3.1" />
+          </svg>
+          三体图集 <small>RT</small>
+        </div>
+        <nav>
+          <button id="chapters" aria-expanded="false">
+            <svg viewBox="0 0 24 24"><path d="M3 4h7v6H3zM14 4h7v6h-7zM3 14h7v6H3zM14 14h7v6h-7z" /></svg>镜头
+          </button>
+          <span class="rule"></span>
+          <button id="help" title="操作指南 (？)" aria-label="操作指南" aria-expanded="false">
+            <svg viewBox="0 0 24 24">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.4 9a2.65 2.65 0 1 1 4.2 2.2c-1.6 1.1-1.6 1.3-1.6 2.3M12 16.6v.1" />
+            </svg>
+          </button>
+          <button id="hide" title="隐藏界面 (H)" aria-label="隐藏界面">
+            <svg viewBox="0 0 24 24">
+              <path d="M2 12s3.8-7 10-7 10 7 10 7-3.8 7-10 7S2 12 2 12Z" />
+              <circle cx="12" cy="12" r="3.2" />
+            </svg>
+          </button>
+        </nav>
+      </header>
+      <aside id="list" hidden></aside>
+      <aside id="guide" hidden>
+        <h2>操作指南</h2>
+        <p>沿圆筒内壁飞越亚洲一号，穿过云层，去北端太空港看木卫二近掠。</p>
+        <dl>
+          <dt>播放或暂停</dt>
+          <dd>空格</dd>
+          <dt>切换镜头</dt>
+          <dd>1 – 6</dd>
+          <dt>快退或快进</dt>
+          <dd>← &nbsp; →</dd>
+          <dt>接管视角</dt>
+          <dd>拖动 / F</dd>
+          <dt>飞行 · 升降 · 加速</dt>
+          <dd>WASD · QE · Shift</dd>
+          <dt>前进或后退</dt>
+          <dd>滚轮 / 双指缩放</dd>
+          <dt>返回镜头</dt>
+          <dd>R</dd>
+          <dt>隐藏或显示界面</dt>
+          <dd>H / 轻触画面</dd>
+        </dl>
+        <p id="engine"></p>
+      </aside>
+      <footer>
+        <section>
+          <div class="caption">
+            <div class="eyebrow"><i></i>掩体纪元 11 年 <span>/</span> 木星背面</div>
+            <h1 id="title">亚洲一号</h1>
+            <div class="en" id="en">ASIA ONE</div>
+          </div>
+          <button id="free" title="自由飞行 (F)">
+            <svg viewBox="0 0 24 24"><path d="M3 12 21 3l-8 18-2.2-8.2L3 12Z M11 13 21 3" /></svg>
+            <span>自由飞行</span>
+          </button>
+        </section>
+        <div class="bar">
+          <button id="play" title="播放 / 暂停 (空格)" aria-label="播放">
+            <svg viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M7 4 21 12 7 20Z" /></svg>
+          </button>
+          <button id="next" aria-label="下一镜头" title="下一镜头">
+            <svg viewBox="0 0 24 24">
+              <path fill="currentColor" d="M5 5 16 12 5 19Z" />
+              <path d="M19 5v14" stroke-width="2" />
+            </svg>
+          </button>
+          <time id="now">00:00</time>
+          <div id="track">
+            <div id="line"><div id="progress"></div></div>
+            <input type="range" id="scrub" min="0" max="72" value="0" step=".02" aria-label="播放进度" />
+            <output id="tip" hidden></output>
+          </div>
+          <time>01:12</time>
+          <button id="speed" aria-label="切换播放速度">1×</button>
+          <button id="full" aria-label="全屏" title="全屏">
+            <svg viewBox="0 0 24 24"><path d="M3 9V4h6m6 0h6v5m0 6v5h-6m-6 0H3v-5" /></svg>
+          </button>
+        </div>
+      </footer>
+    </main>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

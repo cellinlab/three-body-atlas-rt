@@ -1,0 +1,11 @@
+{
+  "name": "Three Body Atlas RT",
+  "id": "com.cellinlab.atlasrt",
+  "version": "0.1.0",
+  "build": 1,
+  "renderer": "hybrid",
+  "input": {"touch":{"needs":[],"controls":"page"}},
+  "entry": "index.html",
+  "resolution": 1080,
+  "hybrid": {"quality": "medium", "rayScale": 0.5}
+}

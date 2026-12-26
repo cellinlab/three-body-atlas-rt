@@ -1,0 +1,23 @@
+{
+  "name": "three-body-atlas-rt",
+  "private": true,
+  "type": "module",
+  "version": "0.1.0",
+  "scripts": {
+    "dev": "vite --host 127.0.0.1",
+    "build": "vite build --base ./",
+    "native:build": "node scripts/native.mjs build",
+    "native": "node scripts/native.mjs run",
+    "test": "node --test tests/*.test.js",
+    "test:browser": "node scripts/browser.mjs",
+    "film": "node scripts/native.mjs film",
+    "mac": "npm run native:build && bash scripts/mac.sh"
+  },
+  "dependencies": {
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.60.0",
+    "vite": "^8.0.0"
+  }
+}

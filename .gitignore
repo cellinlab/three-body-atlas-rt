@@ -148,3 +148,6 @@ vite.config.ts.timestamp-*
 # Python checks
 __pycache__/
 *.pyc
+
+.threert/
+*.local
