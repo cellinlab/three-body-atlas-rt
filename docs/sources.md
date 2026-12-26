@@ -4,7 +4,7 @@
 
 刘慈欣《三体Ⅲ·死神永生》第四部〈掩体纪元11年，掩体世界〉。本项目是独立制作的非官方演绎。使用中文版本的长 45 千米、直径 8 千米，两种语言版本的数字存在差异。沿轴每约 10 千米一个人造太阳。若地表设为 1 g，旋转周期约 127 秒。采用内壁面积的几何计算时要注意中文章节里给出的面积与这两个尺寸不相符。
 
-地面公交、天空中的街区、云层前的太阳、北端广场与木卫二掠过用于安排镜头。街区设计、轨道、灯光、飞行器、拍摄路线与外部城群的造型是美术选择。内外场景分开渲染，城市间距、轨道与天体大小经过取景调整。转动时按不同参照系观察，云使用透明纹理和按场景深度积分的薄雾，未做流体求解。七张 AI 贴图与合成声音见[制作说明](materials.md)。
+地面公交、天空中的街区、云层前的太阳、北端广场与木卫二掠过用于安排镜头。街区设计、轨道、灯光、飞行器、拍摄路线与外部城群的造型是美术选择。内外场景分开渲染，城市间距、轨道与天体大小经过取景调整。转动时按不同参照系观察，云使用三维密度场和视线步进积分。贴图、原创配乐和合成声音见[制作说明](materials.md)。
 
 An independent visualization inspired by the Bunker World chapter in Liu Cixin’s *Death’s End*. The Chinese dimensions are used. The camera cuts between rotating and external frames. Celestial distances and relative sizes are compressed for the shot. No film stills, pre-existing game models, recorded music or original novel text are included.
 

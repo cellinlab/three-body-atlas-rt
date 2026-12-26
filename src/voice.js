@@ -23,7 +23,7 @@ export function narration(button) {
   }
   async function sync(time, playing, speed) {
     stop()
-    if (!available || muted || !playing || time >= 72) return
+    if (!available || muted || !playing || time >= 84) return
     const id = ticket
     waiting = time
     try {
@@ -57,7 +57,7 @@ export function narration(button) {
   function setMuted(on) {
     muted = on
     button.setAttribute('aria-pressed', String(!on))
-    button.title = on ? '开启中文旁白 (M)' : '静音 (M)'
+    button.title = on ? '开启声音 (M)' : '静音 (M)'
     button
       .querySelector('path')
       .setAttribute('d', on ? 'M16 9l6 6m0-6-6 6' : 'M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14')

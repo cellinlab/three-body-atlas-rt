@@ -176,6 +176,44 @@ export function buildCity(city, quality, maps) {
     [48, 245, 15, 16, 85],
   ]
   for (const args of towers) tower(b, facades, rand, ...args, true, true)
+  // A skyline and transport viaducts on the opposite deck. Local up points
+  // back down into the frame as the camera clears the lower weather layer.
+  const far = rng(6325)
+  for (let i = -18; i <= 18; i++) {
+    const s = arc / 2 + i * 24
+    const h = 56 + far() ** 2 * 106
+    tower(b, facades, far, s, 37 + far() * 142, 8 + far() * 8, 9 + far() * 8, h, true, true)
+    tower(b, facades, far, s, -158 + far() * 120, 11 + far() * 7, 10 + far() * 9, 57 + far() * 94, true, true)
+    if (i % 3 === 0) tower(b, facades, far, s, 240 + far() * 51, 11, 14, h * 0.87, true, true)
+  }
+  for (let j = 0; j < 3; j++)
+    for (let i = -55; i < 55; i++) {
+      const point = (i, h) =>
+        floor(arc / 2 + i * 10, h + 6 * Math.sin(i * 0.16 + j), 202 + j * 51 + 13 * Math.sin(i * 0.12))
+      const y = 27 + 10 * j
+      b.beam(crown, point(i, y), point(i + 1, y), 2.1, 2.1)
+      b.beam(j ? ivory : amber, point(i, y + 1.18), point(i + 1, y + 1.18), 0.17)
+      if (i % 3 === 0) b.beam(rail, point(i, 0), point(i, y), 1.12, 1.16)
+    }
+  // Landmarks break the horizon well below the peripheral districts.
+  for (const [x, z, w, h] of [
+    [-231, -54, 30, 166],
+    [-166, 108, 25, 203],
+    [-129, -84, 16, 138],
+    [-67, 12, 15, 158],
+    [44, 18, 22, 145],
+    [114, 44, 21, 185],
+    [189, 41, 21, 193],
+    [248, 86, 14, 142],
+  ]) {
+    const s = arc / 2 + x
+    tower(b, facades, far, s, z, w, w * 0.91, h, true, true)
+    for (let j = 0; j < 5; j++) {
+      const a = h * 0.29 + j * 0.115 * h
+      b.block(crown, s, a, z, w * 1.13, 1.76, w * 1.015)
+      b.block(j % 3 === 0 ? amber : ivory, s, a + 0.9, z, w * 1.09, 0.24, w)
+    }
+  }
   const cells = quality === 0 ? 110 : 154
   for (let i = 0; i < cells; i++) {
     const s = (i / cells - 0.5) * arc

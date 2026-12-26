@@ -39,8 +39,8 @@ else if (action === 'run') {
   )
 } else if (action === 'film') {
   const start = Number(args[0] ?? 0),
-    end = Number(args[1] ?? 72)
-  if (!(start >= 0 && start < end && end <= 72)) throw Error('Use start and end in seconds within 0–72.')
+    end = Number(args[1] ?? 84)
+  if (!(start >= 0 && start < end && end <= 84)) throw Error('Use start and end in seconds within 0–84.')
   const work = mkdtempSync(join(tmpdir(), 'atlas-film-'))
   const frames = join(work, 'frames'),
     out = join(work, 'build')
@@ -103,6 +103,6 @@ else if (action === 'run') {
     '14',
     '-movflags',
     '+faststart',
-    join(root, 'out', 'asia-one-v2-zh-' + start + '-' + end + '.mp4'),
+    join(root, 'out', 'asia-one-v3-zh-' + start + '-' + end + '.mp4'),
   ])
 } else throw Error('Expected build, run or film')

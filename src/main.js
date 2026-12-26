@@ -4,7 +4,7 @@ import { optics } from './optics.js'
 import { buildCity } from './city.js'
 import { atmosphere } from './air.js'
 import { transit } from './travel.js'
-import { director } from './director.js'
+import { director, duration } from './director.js'
 import { clamp } from './kit.js'
 import { exterior } from './orbit.js'
 import { controls } from './ui.js'
@@ -28,10 +28,10 @@ async function init() {
   scene.background = new T.Color(0x010309)
   const maps = await materials()
   const count = buildCity(city, level, maps)
-  const sky = atmosphere(city, level, maps)
+  const sky = atmosphere(city)
   const road = transit(city, level, maps)
   const orbit = await exterior(space, city, level, maps)
-  const draw = optics(renderer, scene, camera)
+  const draw = optics(renderer, scene, camera, level)
   function resize() {
     camera.aspect = innerWidth / innerHeight
     renderer.setPixelRatio(
@@ -53,29 +53,30 @@ async function init() {
       dt = clamp((now - start) * 0.001, 0, 0.08)
     start = now
     const offset = import.meta.env.VITE_FILM_START
-    const time = offset === undefined ? input.update(dt) : Math.min(72, Number(offset) + frame / 24)
+    const time = offset === undefined ? input.update(dt) : Math.min(duration, Number(offset) + frame / 24)
     const d = director(time)
-    if (d.shot !== last) {
+    const segment = Math.max(1, d.cut)
+    if (segment !== last) {
       renderer.pass?.resetHistory?.()
-      last = d.shot
+      last = segment
     }
     city.visible = !d.exterior
     space.visible = d.exterior
     if (!input.free) {
       camera.position.copy(d.eye)
-      camera.up.set(0, d.shot === 4 ? 0 : 1, d.shot === 4 ? 1 : 0)
+      camera.up.set(0, d.cut === 2 ? 0 : 1, d.cut === 2 ? 1 : 0)
       camera.lookAt(d.aim)
       camera.rotateZ(d.roll)
       camera.fov = T.MathUtils.radToDeg(
         2 * Math.atan(Math.tan(T.MathUtils.degToRad(d.fov / 2)) * Math.max(1, 0.98 / camera.aspect)),
       )
     }
-    camera.near = d.exterior ? (d.shot === 4 ? 0.075 : 6) : d.shot === 1 ? 0.022 : 0.32
+    camera.near = d.exterior ? (d.cut === 2 ? 0.075 : 6) : time < 18 ? 0.022 : 0.32
     camera.far = d.exterior ? 129000 : 6000
     camera.updateProjectionMatrix()
-    if (d.exterior) orbit(time)
+    if (d.exterior) orbit(time < 66 ? 46 + ((time - 53) * 11) / 13 : 57 + ((time - 66) * 15) / 18)
     else {
-      sky(time, d.night, camera, d.roll)
+      sky(time, d.night)
       road(time)
     }
     draw(d)

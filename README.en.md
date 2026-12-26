@@ -11,11 +11,11 @@ Follow a city bus through Asia One. Eight kilometres overhead, another neighbour
 | --- | --- | --- |
 | ![Reflections](docs/coach.jpg) | ![Spaceport](docs/ice.jpg) | ![Habitats](docs/shadow.jpg) |
 
-An unofficial interpretation of the Bunker World in Liu Cixin’s *Death’s End*. The 72-second tour follows a fictional resident’s memory of the bus home. [Production notes](docs/materials.md) document the seven AI-generated textures, synthetic Mandarin voice and ambient sound design. All stills were captured in ThreeRT.
+An unofficial interpretation of the Bunker World in Liu Cixin’s *Death’s End*. The 84-second tour follows a fictional resident’s memory of the bus home. [Production notes](docs/materials.md) document volumetric clouds, textures, Mandarin narration, transit announcements and original score. All stills were captured in ThreeRT.
 
 ## Explore
 
-Space plays or pauses. Keys 1–6 jump to the boulevard, cloud break, axis, north terminus, Europa and Jupiter. Left and right seek three seconds. H hides the controls. M toggles sound. Try the wet road at 00:12, the fading suns at 00:24 and the shuttle crossing Europa after 00:46.
+Space plays or pauses. Keys 1–6 jump to the boulevard, ascent, inverted city, north terminus, Europa and Jupiter. Left and right seek three seconds. H hides the controls. M toggles sound. Try the wet road at 00:12, the cloud breakthrough at 00:24 and the shuttle crossing Europa after 00:54.
 
 Drag or press F to take over. Use WASD, Q/E, Shift and the wheel or pinch gesture. R returns to the tour. Free flight has no collision detection. A cut separates interior and exterior views.
 
@@ -28,7 +28,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Add `?t=46&play` to autoplay muted at the spaceport, or `?detail=low` to reduce scene density. The browser runs Three.js rasterization. Native hybrid ray tracing uses the desktop host below.
+Open the local URL printed by Vite. Add `?t=16&play` to autoplay muted on the ascent, or `?detail=low` to reduce scene density. The browser runs Three.js rasterization. Native hybrid ray tracing uses the desktop host below.
 
 ## ThreeRT on Mac
 
@@ -47,7 +47,7 @@ Allow time for shader compilation. Press ? to see the renderer status. Rebuild a
 
 ## Export and test
 
-With FFmpeg and libx264, run `npm run film -- 46 57` for the Europa sequence, or `npm run film` for the entire tour. Output is a 2560 × 1072 movie at 24 fps with Mandarin narration and stereo ambience under out. The temporary PNG sequence needs several GB for the full tour. Existing video files are protected from overwrites.
+With FFmpeg and libx264, run `npm run film -- 16 31` for the cloud breakthrough, or `npm run film` for the entire tour. Output is a 2560 × 1072 movie at 24 fps with Mandarin narration, an original score and stereo effects under out. The temporary PNG sequence needs several GB for the full tour. Existing video files are protected from overwrites.
 
 Run `npm test` and `npm run build && npm run test:browser` with Chrome installed. The native Metal renderer, shot export and app launch were tested on an Apple M5 Max. The offline frame rate says nothing about live performance.
 

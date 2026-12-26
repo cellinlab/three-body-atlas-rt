@@ -3,13 +3,13 @@ import { alloy } from './kit.js'
 
 export async function materials() {
   const loader = new T.TextureLoader()
-  const names = ['tower', 'street', 'foliage', 'cloud', 'bus', 'panels', 'lobby']
+  const names = ['tower', 'street', 'foliage', 'bus', 'panels', 'lobby']
   const entries = await Promise.all(
     names.map(async (name) => {
       const map = await loader.loadAsync('./maps/' + name + (name === 'foliage' ? '.webp' : '.jpg'))
       map.anisotropy = 8
-      if (name !== 'cloud') map.colorSpace = T.SRGBColorSpace
-      if (name !== 'foliage' && name !== 'cloud') map.wrapS = map.wrapT = T.RepeatWrapping
+      map.colorSpace = T.SRGBColorSpace
+      if (name !== 'foliage') map.wrapS = map.wrapT = T.RepeatWrapping
       return [name, map]
     }),
   )

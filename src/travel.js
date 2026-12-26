@@ -1,3 +1,4 @@
+import { coachZ } from './director.js'
 import { cityBus } from './coach.js'
 import * as T from 'three/webgpu'
 import { V, floor, pin, Batch, alloy, light, cube, rng } from './kit.js'
@@ -41,7 +42,7 @@ export function transit(parent, level, maps) {
   const nearby = [
     [584.85, 1.45, 2.26, 0x455159],
     [578.8, 1.99, 2.09, 0xc0bdbc],
-    [572.2, 2.53, 1.93, 0x54433d],
+    [566.2, 2.53, 1.93, 0x54433d],
     [570.8, 1.45, 2.46, 0x213a45],
     [580.1, 3.05, 1.69, 0xaba79e],
     [566.4, 3.05, 1.83, 0x858d9a],
@@ -92,9 +93,9 @@ export function transit(parent, level, maps) {
     o.lookAt(floor(boulevard(z + 1) + x, h, z + 1))
   }
   return (time) => {
-    lane(coach, 585 - (time - 12) * 1.84, 2.53, 1.003)
+    lane(coach, coachZ(time), 2.53, 1.003)
     nearby.forEach(({ group, start, x, v }) => lane(group, start - (time - 12) * v, x, 1.001))
-    brake.visible = time >= 12 && time < 18
+    brake.visible = time < 18
     wagons.forEach((o, i) => lane(o, 845 - time * 16 + i * 2.55, -12, 4.59))
     fleet.forEach(({ offset, speed, dir, lane: x, size }, i) => {
       const z = ((offset + speed * time + 2130) % 2130) - 1050
