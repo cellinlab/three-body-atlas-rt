@@ -58,7 +58,15 @@ export class Batch {
   beam(mat, a, b, w, d = w, geo = cube) {
     const v = b.clone().sub(a),
       len = v.length()
-    this.add(mat, a.clone().lerp(b, 0.5), w, len, d, new T.Quaternion().setFromUnitVectors(up, v.normalize()), geo)
+    this.add(
+      mat,
+      a.clone().lerp(b, 0.5),
+      w,
+      len,
+      d,
+      new T.Quaternion().setFromUnitVectors(up, v.normalize()),
+      geo,
+    )
   }
   finish(parent) {
     let count = 0
@@ -130,7 +138,7 @@ export function facade(style) {
     map: paint(false),
     emissiveMap: paint(true),
     emissive: 0xfff4df,
-    emissiveIntensity: [1.1, 1.6, 1.5, 2, 1.4, 0.94][style],
+    emissiveIntensity: [0.63, 0.78, 0.62, 0.76, 0.65, 0.5][style],
   })
 }
 let haloMap

@@ -1,3 +1,4 @@
+import { narration } from './voice.js'
 import { V, clamp } from './kit.js'
 import { chapter, shots, duration } from './director.js'
 const $ = (id) => document.getElementById(id)
@@ -5,6 +6,7 @@ const clock = (t) => [Math.floor(t / 60), Math.floor(t % 60)].map((n) => String(
 const hide = (on) => document.body.classList.toggle('clean', on)
 
 export function controls(camera, params) {
+  const audio = narration($('voice'))
   const canvas = document.querySelector('canvas')
   const keys = new Set(),
     fingers = new Map()
@@ -43,6 +45,7 @@ export function controls(camera, params) {
   function play(on) {
     if (on && time >= duration) time = 0
     playing = on
+    audio.sync(time, playing, speed)
     if (on) setFree(false)
     $('play')
       .querySelector('path')
@@ -62,6 +65,7 @@ export function controls(camera, params) {
   }
   function jump(t) {
     time = clamp(t, 0, duration)
+    audio.sync(time, playing, speed)
     close()
     setFree(false)
     visible()
@@ -80,8 +84,10 @@ export function controls(camera, params) {
   $('next').onclick = () => jump(shots[(chapter(time) + 1) % shots.length][0])
   $('speed').onclick = () => {
     speed = speed === 2 ? 0.5 : speed === 0.5 ? 1 : speed + 0.5
+    audio.sync(time, playing, speed)
     $('speed').textContent = speed + '×'
   }
+  $('voice').onclick = () => audio.toggle(time, playing, speed)
   $('hide').onclick = toggleHud
   $('full').onclick = () => {
     if (document.fullscreenElement) document.exitFullscreen()
@@ -176,6 +182,7 @@ export function controls(camera, params) {
     if (k === 'Space') play(!playing)
     if (k === 'KeyR') setFree(false)
     if (k === 'KeyF') setFree(!free)
+    if (k === 'KeyM') audio.toggle(time, playing, speed)
     if (k === 'KeyH') toggleHud()
     if (k === 'Slash') toggle('guide', 'help')
     if (k === 'Escape') {
@@ -201,6 +208,7 @@ export function controls(camera, params) {
     return [43, 5, 102, 55, 16, 950][chapter(time)]
   }
   const axis = (a, b) => Number(keys.has('Key' + a)) - Number(keys.has('Key' + b))
+  if (playing) audio.toggle(time, false, speed)
   play(playing)
   return {
     get free() {
@@ -208,7 +216,7 @@ export function controls(camera, params) {
     },
     update(dt) {
       if (playing) {
-        time = Math.min(time + dt * speed, duration)
+        time = Math.min(audio.clock() ?? time + dt * speed, duration)
         if (time >= duration) play(false)
       }
       if (free) {

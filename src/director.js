@@ -23,33 +23,44 @@ export function director(time) {
     roll = 0
   switch (shot) {
     case 0:
-      eye = floor(-22 + 41 * u, 92 + 70 * u, 872 - 225 * p)
-      aim = V(3 + 81 * u, -264 + 69 * u, 578 - 244 * p)
-      roll = -0.145 + 0.27 * u
-      fov = 65 + 9 * u
+      // Scrape by the first curtain wall, then let the overhead city open up.
+      eye = floor(-15 + 42 * u, 75 + 81 * u, 859 - 258 * p)
+      aim = floor(-51 + 171 * u, 54 + 214 * u, 726 - 439 * p)
+      roll = -0.31 + 0.53 * u
+      fov = 52 + 14 * u
       break
     case 1: {
-      const z = 585 - (time - 12) * 1.84,
-        t = smooth(0.22, 1, p)
-      const x = boulevard(z)
-      eye = floor(x + 2.02 - 4 * u, 1.53 + 42 * t, z + 2.82 + 2 * u)
-      aim = floor(boulevard(z - 3) + 2.44 + 6 * u, 1.27 + 2.3 * p + 39 * t, z - 3)
-      aim.y += 22 * t * t
-      roll = 0.4 * t
-      fov = 62 + 22 * u
+      const z = 585 - (time - 12) * 1.84
+      const rise = smooth(0.3, 1, p),
+        pass = smooth(0, 0.49, p),
+        tilt = smooth(0.4, 0.97, p)
+      const back = 1.32 - 1.55 * pass + 10 * rise
+      eye = floor(
+        boulevard(z + back) + 2.165 - 0.18 * pass - 3 * rise,
+        1.101 + 0.2 * pass + 87 * rise * rise,
+        z + back,
+      )
+      aim = floor(
+        boulevard(z - 2) + 2.83 + 0.73 * pass + 8 * rise,
+        1.326 + 0.08 * pass + 87 * rise * rise,
+        z - 2,
+      )
+      aim.y += (2 + back) * tilt * 2.66
+      roll = -0.045 + 0.082 * pass + 0.71 * tilt
+      fov = 49 + 16 * pass + 9 * rise
       break
     }
     case 2:
-      eye = V(-116 + 200 * u, -208 + 172 * u, 1590 - 454 * p)
-      aim = V(62 - 85 * u, -28, 595 - 351 * p)
-      fov = 75 + 9 * u
-      roll = 0.56 - time * 0.004 - p * 12 * spin
+      eye = V(-174 + 204 * u, -193 + 215 * u, 1510 - 458 * p)
+      aim = V(89 - 104 * u, 80 - 93 * u, 712 - 525 * p)
+      fov = 69 + 6 * u
+      roll = 0.89 - 1.77 * u - p * 12 * spin
       break
     case 3:
-      eye = V(-55 + 132 * u, -342 + 311 * u, 1840 + 338 * p)
+      eye = V(-112 + 166 * u, -299 + 278 * u, 1890 + 309 * p)
       aim = V(16, -105 + 106 * u, 2250)
       fov = 78
-      roll = -0.18 * u
+      roll = -0.46 + 0.92 * u
       break
     case 4:
       eye = V(-4.1 + 8 * u, -174 + 10 * u, 2253.7 + 1.8 * p + 23 * u * u)
@@ -58,11 +69,11 @@ export function director(time) {
       roll = -0.16 * u
       break
     case 5:
-      eye = V(1450 + 6300 * u, 664 + 2260 * u, 3470 + 6440 * u)
-      aim = V(-260 - 2450 * u, 0, 1050 - 8410 * u)
+      eye = V(565 + 7185 * u, 177 + 2747 * u, 2420 + 7490 * u)
+      aim = V(-155 - 2555 * u, 0, 1480 - 8840 * u)
       fov = 49 + 9 * u
-      roll = -0.19 + 0.27 * u
+      roll = -0.42 + 0.5 * u
       break
   }
-  return { eye, aim, fov, roll, shot, exterior: shot >= 4, night: smooth(27, 35, time) }
+  return { time, eye, aim, fov, roll, shot, exterior: shot >= 4, night: smooth(29, 34.5, time) }
 }

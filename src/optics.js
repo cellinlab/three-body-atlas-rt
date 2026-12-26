@@ -1,3 +1,4 @@
+import { airlight } from './airlight.js'
 import * as T from 'three/webgpu'
 import { pass, uniform, uv, vec2, vec3, vec4, mix } from 'three/tsl'
 import { bloom } from 'three/addons/tsl/display/BloomNode.js'
@@ -8,7 +9,7 @@ import { V } from './kit.js'
 export function optics(renderer, scene, camera) {
   const view = pass(scene, camera),
     beauty = view.getTextureNode()
-  const glow = bloom(beauty, 0.32, 0.51, 0.79)
+  const glow = bloom(beauty, 0.245, 0.46, 0.96)
   const vig = uv().sub(0.5).length().pow(2).mul(1.12).oneMinus()
   const tint = uniform(new T.Color(0x244563)),
     density = uniform(0.00145)
@@ -16,6 +17,7 @@ export function optics(renderer, scene, camera) {
     power = uniform(1)
   const sources = [-1000, 0, 1000].map(() => uniform(V()))
   const distance = view.getViewZNode().negate()
+  const volume = airlight(distance)
   const fog = distance.mul(density).negate().exp().oneMinus()
   let mist = vec3(0)
   for (const pos of sources) {
@@ -24,28 +26,34 @@ export function optics(renderer, scene, camera) {
     const core = r
       .mul(-22)
       .exp()
-      .mul(vec3(1.6, 0.66, 0.18))
+      .mul(vec3(1.37, 0.68, 0.24))
     const halo = r
       .mul(-6.2)
       .exp()
-      .mul(vec3(0.708, 0.199, 0.031))
+      .mul(vec3(0.46, 0.169, 0.048))
     const flare = delta
       .abs()
       .mul(vec2(6, 430))
       .length()
       .negate()
       .exp()
-      .mul(vec3(0.43, 0.211, 0.082))
+      .mul(vec3(0.22, 0.13, 0.074))
     mist = mist.add(core.add(halo).add(flare).mul(pos.z))
   }
   const veil = tint.add(mist.mul(power))
-  const color = mix(beauty.rgb, veil, fog).add(glow.rgb.mul(fog.mul(0.55).oneMinus()))
-  const grade = color.mul(vig).sub(0.005).max(0)
+  const color = mix(beauty.rgb, veil, fog)
+    .add(volume.scatter.mul(power).mul(mist.mul(1.25).add(0.49)))
+    .add(glow.rgb.mul(fog.mul(0.55).oneMinus()))
+  const grade = color
+    .mul(vig)
+    .pow(0.965)
+    .add(vec3(0.0006, 0.0016, 0.0028))
   const pipeline = new T.RenderPipeline(renderer, vec4(grade, 1))
-  const dusk = new T.Color(0x265178),
+  const dusk = new T.Color(0x365671),
     night = new T.Color(0x112a46)
   return (d) => {
     camera.updateMatrixWorld()
+    volume.update(camera)
     aspect.value = camera.aspect
     power.value = d.exterior ? 0 : 1 - 0.94 * d.night
     sources.forEach((node, i) => {
@@ -53,11 +61,14 @@ export function optics(renderer, scene, camera) {
       node.value.set(
         p.x * 0.5 + 0.5,
         0.5 - p.y * 0.5,
-        p.z > 1 || p.z < 0 ? 0 : Math.min(1, 1130 / camera.position.distanceTo(V(0, 0, (i - 1) * 1000))),
+        p.z > 1 || p.z < 0
+          ? 0
+          : (1 - T.MathUtils.smoothstep(d.time, 30.2 + i * 1.4, 31.55 + i * 1.4)) *
+              Math.min(1, 1130 / camera.position.distanceTo(V(0, 0, (i - 1) * 1000))),
       )
     })
     tint.value.copy(dusk).lerp(night, d.night)
-    density.value = d.exterior ? 0 : 0.00148 - 0.00113 * d.night
+    density.value = d.exterior ? 0 : 0.00126 - 0.00085 * d.night
     pipeline.render()
   }
 }

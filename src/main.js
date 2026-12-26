@@ -1,3 +1,4 @@
+import { materials } from './materials.js'
 import * as T from 'three/webgpu'
 import { optics } from './optics.js'
 import { buildCity } from './city.js'
@@ -15,7 +16,8 @@ async function init() {
   const native = typeof renderer.getHybridStats === 'function'
   const params = new URLSearchParams(location.search)
   const budget = globalThis.ThreeRT?.memory?.budget?.() ?? Infinity
-  const level = budget < 1.5 * 2 ** 30 || innerWidth < 720 || params.get('detail') === 'low' ? 0 : native ? 2 : 1
+  const level =
+    budget < 1.5 * 2 ** 30 || innerWidth < 720 || params.get('detail') === 'low' ? 0 : native ? 2 : 1
   renderer.toneMapping = T.ACESFilmicToneMapping
   renderer.toneMappingExposure = 0.91
   const camera = new T.PerspectiveCamera(65, 1, 0.12, 6400)
@@ -24,15 +26,19 @@ async function init() {
     space = new T.Group()
   scene.add(city, space)
   scene.background = new T.Color(0x010309)
-  const count = buildCity(city, level)
-  const sky = atmosphere(city, level)
-  const road = transit(city, level)
-  const orbit = await exterior(space, city, level)
+  const maps = await materials()
+  const count = buildCity(city, level, maps)
+  const sky = atmosphere(city, level, maps)
+  const road = transit(city, level, maps)
+  const orbit = await exterior(space, city, level, maps)
   const draw = optics(renderer, scene, camera)
   function resize() {
     camera.aspect = innerWidth / innerHeight
     renderer.setPixelRatio(
-      Math.min(devicePixelRatio || 1, Math.sqrt((level === 0 ? 1080000 : 2600000) / (innerWidth * innerHeight))),
+      Math.min(
+        devicePixelRatio || 1,
+        Math.sqrt((level === 0 ? 1080000 : 3500000) / (innerWidth * innerHeight)),
+      ),
     )
     renderer.setSize(innerWidth, innerHeight)
   }
@@ -64,12 +70,12 @@ async function init() {
         2 * Math.atan(Math.tan(T.MathUtils.degToRad(d.fov / 2)) * Math.max(1, 0.98 / camera.aspect)),
       )
     }
-    camera.near = d.exterior ? (d.shot === 4 ? 0.075 : 6) : d.shot === 1 ? 0.045 : 0.32
+    camera.near = d.exterior ? (d.shot === 4 ? 0.075 : 6) : d.shot === 1 ? 0.022 : 0.32
     camera.far = d.exterior ? 129000 : 6000
     camera.updateProjectionMatrix()
     if (d.exterior) orbit(time)
     else {
-      sky(time, d.night)
+      sky(time, d.night, camera, d.roll)
       road(time)
     }
     draw(d)

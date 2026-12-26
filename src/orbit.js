@@ -1,27 +1,13 @@
+import { tile } from './materials.js'
 import * as T from 'three/webgpu'
 import { normalWorld, positionWorld, cameraPosition, texture as sample, uv, vec3 } from 'three/tsl'
-import {
-  V,
-  R,
-  tau,
-  spin,
-  rng,
-  Batch,
-  alloy,
-  light,
-  mesh,
-  ring,
-  texture,
-  halo,
-  oct,
-  ball,
-} from './kit.js'
+import { V, R, tau, spin, rng, Batch, alloy, light, mesh, ring, texture, halo, oct, ball } from './kit.js'
 
 const steel = alloy(0x8292a1, 0.58, 0.36),
   gun = alloy(0x273443, 0.58, 0.31),
   trim = alloy(0xae663b, 0.62)
-const cold = light(0x71cfff, 4.2),
-  warm = light(0xffaf62, 4),
+const cold = light(0x9acffe, 2.6),
+  warm = light(0xffb97b, 2.8),
   beacon = light(0xff4728, 6)
 
 function plateMap() {
@@ -65,13 +51,37 @@ function cap(parent, z, material) {
     beams.beam(i % 3 ? cold : warm, p(30, 4.35), p(396, 4.35), 0.31)
     for (let j = 1; j <= 14; j++) beams.add(gun, p(27 * j, 3.2), 3.6, 5, 4, a)
   }
+  // Populate the 8 km end wall with stepped piers, transfer locks and service lights.
+  const rand = rng(110),
+    brass = light(0xffd7a6, 1.7)
+  for (let radius = 47; radius < 390; radius += 30) {
+    const count = Math.floor((tau * radius) / 7)
+    for (let j = 0; j < count; j++) {
+      const a = (j * tau) / count,
+        h = 2 + rand() ** 3 * 17,
+        width = rand() * 3.7 + 2.2
+      const pos = (d, r = 0) => V(Math.cos(a) * (radius + r), Math.sin(a) * (radius + r), z - Math.sign(z) * d)
+      beams.add(rand() > 0.32 ? material : gun, pos(h / 2), 7 + rand() * 8, width, h, a)
+      beams.add(steel, pos(h + 0.47), 5, width * 0.81, 1, a)
+      if (rand() < 0.41) beams.add(rand() > 0.36 ? brass : cold, pos(h + 1.01), 3.45, 0.24, 0.19, a)
+      if (j % 11 === 0) {
+        beams.add(trim, pos(h + 3), 1.4, 1.4, 6, a)
+        beams.add(beacon, pos(h + 6.2), 0.27, 0.27, 0.41, a)
+      }
+    }
+  }
   beams.finish(parent)
   ring(parent, 24, z, 7, steel)
-  ring(parent, 21, z - Math.sign(z) * 6, 0.87, cold)
+  ring(parent, 21, z - Math.sign(z) * 6, 0.56, cold)
+  for (let j = 0; j < 5; j++)
+    ring(parent, 17 + j * 1.3, z - Math.sign(z) * (7 + j * 3.2), 0.34, j === 4 ? brass : steel)
+  const workLight = new T.PointLight(0xffb974, 92000, 440, 2)
+  workLight.position.set(-94, 72, z - Math.sign(z) * 111)
+  parent.add(workLight)
 }
 
 // The port is a disc on the end of the habitat. All deck heights point along +Z.
-function port(habitat, material, level) {
+function port(habitat, material, level, maps) {
   const dock = new T.Group()
   dock.position.z = 2250
   habitat.add(dock)
@@ -80,14 +90,18 @@ function port(habitat, material, level) {
   const deck = mesh(dock, new T.CircleGeometry(408, 256), material)
   deck.castShadow = false
   const cabins = alloy(0x1a2737, 0.64, 0.16),
-    ivory = alloy(0xe2dfd7, 0.28, 0.33)
+    ivory = alloy(0xd5d7d8, 0.36, 0.38, {
+      map: tile(maps.panels, 4, 2),
+      bumpMap: maps.panels,
+      bumpScale: 0.022,
+    })
   for (let i = 0; i < 13; i++) {
     const r = i * 31 + 22
     ring(dock, r, 0, 2.1, gun)
-    ring(dock, r + 1.4, 1.75, 0.41, i % 3 ? cold : warm)
+    ring(dock, r + 1.4, 1.75, 0.092, i % 3 ? cold : warm)
     for (let n = 0; n < 24; n++) {
       const a = (n * tau) / 24
-      ring(dock, r - 3, 0.55, 0.59, n % 4 ? warm : cold, 0.137, a, 10)
+      ring(dock, r - 3, 0.55, 0.104, n % 4 ? warm : cold, 0.137, a, 10)
     }
   }
   for (let n = 0; n < 60; n++) {
@@ -95,7 +109,7 @@ function port(habitat, material, level) {
     const p = (r, h) => V(Math.sin(a) * r, -Math.cos(a) * r, h)
     if (n % 5 === 0) {
       b.beam(gun, p(25, 1), p(400, 1), 4.4, 1.1)
-      b.beam(warm, p(25, 1.65), p(400, 1.65), 0.32)
+      b.beam(warm, p(25, 1.65), p(400, 1.65), 0.08)
     }
     for (let j = 0; j < 12; j++) {
       const r = j * 31 + 36
@@ -130,6 +144,28 @@ function port(habitat, material, level) {
   }
   tower.add(gun, V(0, -124, 11), 190, 3.1, 3.6)
   tower.add(cold, V(0, -125.7, 10), 190, 0.24, 0.33)
+  const concourse = alloy(0x747777, 0.43, 0.31, {
+    map: maps.lobby,
+    emissive: 0xb1b3be,
+    emissiveMap: maps.lobby,
+  })
+  for (let j = -16; j <= 16; j++) {
+    const x = j * 5.68
+    tower.add(concourse, V(x, -126, 10.97), 5.64, 0.91, 1.6)
+    tower.add(ivory, V(x, -126.43, 12.13), 5.66, 1.98, 0.35)
+    tower.add(gun, V(x, -126.51, 11.2), 0.14, 0.12, 1.9)
+    tower.add(steel, V(x, -126.5, 9.88), 5.66, 1.12, 0.09)
+    tower.add(gun, V(x, -126.95, 10.33), 0.058, 0.055, 0.92)
+    tower.add(trim, V(x, -126.95, 10.7), 5.68, 0.058, 0.053)
+    tower.add(steel, V(x, -126.73, 8.33), 0.11, 0.12, 3.1)
+    for (let k = 0; k < 8; k++) tower.add(steel, V(x - 2.46 + k * 0.7, -127.12, 12.47), 0.58, 0.7, 0.27)
+  }
+  for (let j = 0; j < 24; j++)
+    for (const side of [-1, 1]) {
+      tower.add(steel, V(side * 5.26, -183 + 2.17 * j, 0.12), 0.16, 1.76, 0.21)
+      tower.add(warm, V(side * 5.26, -183 + 2.17 * j, 0.24), 0.081, 0.11, 0.08)
+      if (j % 3 === 0) tower.add(ivory, V(side * 5.8, -183 + 2.17 * j, 0.34), 0.82, 1.92, 0.67)
+    }
   tower.finish(dock)
   const craft = []
   for (const x of [-12, 11, 26, -33]) {
@@ -142,6 +178,21 @@ function port(habitat, material, level) {
       hull.scale.set(a, b, c)
     }
     pod(ivory, 0, 0, 3, 8.6, 2.1)
+    const details = new Batch()
+    for (const s of [-1, 1]) {
+      details.beam(steel, V(s * 1.54, 1, -1), V(s * 2.18, 1, -2.68), 0.19)
+      details.add(gun, V(s * 2.18, 1, -2.71), 0.66, 1.64, 0.24)
+      details.add(steel, V(s * 1.1, -1, -0.8), 0.88, 7.23, 0.92)
+      details.beam(ivory, V(s * 2, 2.51, 0), V(s * 5.88, -2.4, -0.31), 0.94, 0.24)
+      details.beam(gun, V(s * 2, -2.61, 0), V(s * 5.88, -2.4, -0.31), 0.65, 0.22)
+      details.beam(trim, V(s * 2.4, -3.37, 0), V(s * 3.1, -4.8, 2.33), 0.44)
+      details.add(beacon, V(s * 5.88, -2.4, -0.31), 0.12, 0.11, 0.12)
+      for (let k = 0; k < 12; k++) {
+        details.add(steel, V(s * 2.87, -4.55 + k * 0.44, 0), 2.1, 0.09, 2.1, 0, oct)
+        details.add(cabins, V(s * 2.76, -3.8 + k * 0.59, 0.45), 0.19, 0.39, 0.18)
+      }
+    }
+    details.finish(ship)
     pod(cabins, 2, 0.91, 2.44, 5.45, 1.64)
     for (let j = -1; j <= 1; j++) {
       const flange = mesh(ship, new T.TorusGeometry(2.9, 0.08, 6, 48), steel, V(0, j * 1.46, 0))
@@ -151,8 +202,8 @@ function port(habitat, material, level) {
     for (const sign of [-1, 1]) {
       const p = V(2.85 * sign, -1.6, 0)
       mesh(ship, new T.CylinderGeometry(0.84, 1.06, 6, 24), gun, p)
-      mesh(ship, new T.CylinderGeometry(0.71, 0.78, 1, 24), cold, p.clone().add(V(0, -2.86, 0)))
-      halo(ship, 0x46baff, 1.65, 7, p.clone().add(V(0, -3.6, 0)))
+      mesh(ship, new T.CylinderGeometry(0.56, 0.62, 1, 24), cold, p.clone().add(V(0, -2.86, 0)))
+      halo(ship, 0x9fc9ff, 1.26, 5.2, p.clone().add(V(0, -3.6, 0)))
     }
   }
   return (t) => {
@@ -163,8 +214,10 @@ function port(habitat, material, level) {
   }
 }
 
-function station(habitat, deck, metal, level) {
-  const shell = mesh(habitat, new T.CylinderGeometry(404, 404, 4500, 256, 1, true), metal)
+function station(habitat, deck, metal, level, maps) {
+  const skin = tile(maps.panels, 64, 109)
+  const casing = alloy(0x6b7989, 0.49, 0.45, { map: skin, bumpMap: skin, bumpScale: 0.118 })
+  const shell = mesh(habitat, new T.CylinderGeometry(404, 404, 4500, 256, 1, true), casing)
   shell.rotation.x = Math.PI / 2
   const rand = rng(8412),
     b = new Batch()
@@ -179,6 +232,15 @@ function station(habitat, deck, metal, level) {
     const a = (j * tau) / 64
     const p = (r, z) => V(Math.sin(a) * r, -Math.cos(a) * r, z)
     if (j % 4 === 0) b.add(gun, p(414, 0), 16, 17, 4500, a)
+    for (let i = 0; i < 48; i++) {
+      const z = 1260 + i * 20
+      b.add(metal, p(408, z), 35, 5 + rand() * 9, 18, a)
+      if (i % 3 === 0) b.add(steel, p(414, z), 32, 1.9, 1.9, a)
+      for (let k = -1; k < 2; k++) {
+        b.add(rand() > 0.5 ? gun : steel, p(413, z + k * 5.2), 3 + rand() * 13, rand() * 6 + 1, 4, a)
+        if (rand() < 0.15) b.add(rand() < 0.7 ? warm : cold, p(417, z + k * 5.2), 4.4, 1.5, 0.8, a)
+      }
+    }
     for (let n = 0; n < 85; n++) {
       const z = n * 52 - 2205
       if (rand() < 0.42) continue
@@ -188,7 +250,7 @@ function station(habitat, deck, metal, level) {
     }
   }
   b.finish(habitat)
-  return port(habitat, deck, level)
+  return port(habitat, deck, level, maps)
 }
 
 function planets(space, jupiter, europa) {
@@ -299,7 +361,7 @@ function flotilla(parent, metal) {
   b.finish(parent)
 }
 
-export async function exterior(space, city, level) {
+export async function exterior(space, city, level, maps) {
   const loader = new T.TextureLoader()
   const [gas, ice] = await Promise.all(
     ['hubble', 'europa'].map((name) => loader.loadAsync('./maps/' + name + '.jpg')),
@@ -312,13 +374,19 @@ export async function exterior(space, city, level) {
       m.needsUpdate = true
       return alloy(0xdde1e6, 0.41, 0.55, { map: m, bumpMap: m, bumpScale: 0.24, side: T.DoubleSide })
     }
-  const deck = mat(7, 7),
+  const tarmac = tile(maps.panels, 138, 138)
+  const deck = alloy(0x6e7780, 0.46, 0.46, {
+      map: tarmac,
+      bumpMap: tarmac,
+      bumpScale: 0.018,
+      side: T.DoubleSide,
+    }),
     metal = mat(18, 26)
   cap(city, 2250, deck)
   cap(city, -2250, deck)
   const habitat = new T.Group()
   space.add(habitat)
-  const traffic = station(habitat, deck, metal, level)
+  const traffic = station(habitat, deck, metal, level, maps)
   const move = planets(space, gas, ice)
   flotilla(space, metal)
   const deckLight = new T.PointLight(0xffc88c, 210, 110)

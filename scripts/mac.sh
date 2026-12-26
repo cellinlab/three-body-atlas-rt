@@ -19,7 +19,7 @@ cp LICENSE "$res/LICENSE.txt"
 cp "$host/LICENSE" "$res/ThreeRT-MIT.txt"
 cp node_modules/three/LICENSE "$res/Three-MIT.txt"
 cp docs/sources.md "$res/sources.md"
-sips -c 1080 1080 docs/ice.jpg -s format png --out "$stage/Atlas.png" >/dev/null
+sips -c 1072 1072 docs/ice.jpg -s format png --out "$stage/Atlas.png" >/dev/null
 for s in 16 32 128 256 512; do
   sips -z "$s" "$s" "$stage/Atlas.png" --out "$stage/Atlas.iconset/icon_${s}x${s}.png" >/dev/null
   sips -z "$((s*2))" "$((s*2))" "$stage/Atlas.png" --out "$stage/Atlas.iconset/icon_${s}x${s}@2x.png" >/dev/null
@@ -32,8 +32,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>AtlasRT</string>
   <key>CFBundleName</key><string>Three Body Atlas RT</string>
   <key>CFBundleIdentifier</key><string>com.cellinlab.atlasrt</string>
-  <key>CFBundleVersion</key><string>1</string>
-  <key>CFBundleShortVersionString</key><string>0.1.0</string>
+  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>0.2.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>Atlas</string>
   <key>NSHighResolutionCapable</key><true/>
