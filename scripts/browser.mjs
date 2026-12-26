@@ -27,15 +27,22 @@ try {
     assert.equal(await p.locator('#voice').getAttribute('data-active'), 'false')
     assert.equal(await p.locator('#play').getAttribute('aria-label'), '播放')
     await p.locator('#chapters').click()
-    await p.locator('#list button').nth(4).click()
+    await p.locator('#list button').nth(5).click()
     await p.waitForFunction(() => document.querySelector('h1').textContent === '木卫二')
-    for (const key of ['6', '4', '3', '2', '1']) {
+    for (const key of ['7', '5', '4', '3', '2', '1']) {
       await p.keyboard.press(key)
       await p.waitForFunction(
         (n) => document.querySelectorAll('#list button')[n - 1].classList.contains('active'),
         Number(key),
       )
     }
+    await p.keyboard.press('4')
+    await p.waitForFunction(() => document.querySelector('h1').textContent === '河上飞行')
+    for (let i = 0; i < 3; i++) await p.keyboard.press('ArrowRight')
+    await p.waitForFunction(() => +document.getElementById('scrub').value === 45)
+    await p.keyboard.press('Space')
+    await p.waitForFunction(() => +document.getElementById('scrub').value >= 46.3)
+    await p.keyboard.press('Space')
     await p.mouse.move(width * 0.47, height * 0.39)
     await p.mouse.down()
     await p.mouse.move(width * 0.64, height * 0.48, { steps: 4 })

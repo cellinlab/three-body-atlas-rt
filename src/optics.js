@@ -67,7 +67,7 @@ export function optics(renderer, scene, camera, level) {
         0.5 - p.y * 0.5,
         p.z > 1 || p.z < 0
           ? 0
-          : (1 - T.MathUtils.smoothstep(d.time, 37.4 + i * 1.4, 38.75 + i * 1.4)) *
+          : (1 - T.MathUtils.smoothstep(d.story, 37.4 + i * 1.4, 38.75 + i * 1.4)) *
               Math.min(1, 1130 / camera.position.distanceTo(V(0, 0, (i - 1) * 1000))),
       )
     })

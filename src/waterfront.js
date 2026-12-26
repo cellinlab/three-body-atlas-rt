@@ -1,15 +1,12 @@
+import { quays, riverTrees } from './quays.js'
 import { tile } from './materials.js'
 import * as T from 'three/webgpu'
-import { R, tau, floor, rng, mesh, cube, oct, pin, alloy, light, texture } from './kit.js'
+import { R, tau, floor, rng, mesh, cube, oct, pin, alloy, light } from './kit.js'
 
 // s runs along the curved, inhabited side of the cylinder. x=0 is the
 // antipode of the bus stop. Beds, footpaths and buildings share this survey.
-export const antipode = Math.PI * R
-export const opposite = (s) => (((s % (2 * antipode)) + 2 * antipode) % (2 * antipode)) - antipode
-export const river = (x) =>
-  232 + 62 * Math.sin(x * 0.009 - 0.34) + 17 * Math.sin(x * 0.021 + 0.8) + 4 * Math.sin(x * 0.04 - 0.5)
-export const halfWidth = (x) => 13 + 3.8 * Math.cos(x * 0.018) + 3.1 * Math.sin(0.047 * x)
-export const bank = (x, side) => river(x) + side * halfWidth(x)
+import { antipode, opposite, river, halfWidth, bank, spans, archHeight } from './channel.js'
+export { antipode, opposite, river, halfWidth, bank }
 export function reserve(s, z) {
   const x = opposite(s)
   return Math.abs(x) < 795 && Math.abs(z - river(x)) < halfWidth(x) + 71
@@ -37,34 +34,8 @@ export function waterfront(city, b, facades, quality, maps) {
   const wharf = alloy(0x3c474f, 0.1, 0.64)
 
   const rand = rng(5412)
-  const noise = texture(
-    512,
-    256,
-    (x, y) => {
-      // Wind ripples shear across the current. Break the repetition between
-      // short wavelets and long swells to prevent a grid in the aerial view.
-      const a = (x * tau) / 512,
-        b = (y * tau) / 256
-      const phase = Math.sin(a * 4 + b * 3) * 1.24 + Math.cos(9 * a - 2 * b) * 1.7
-      const v =
-        129 +
-        59 * rand() +
-        16 * Math.sin(b * 34 + 6 * a + phase * 2.1) +
-        12 * Math.cos(b * 16 + 3 * a + phase) +
-        14 * Math.sin(64 * b - 11 * a + Math.sin(17 * a + 4 * b) * 1.61)
-      return [v * 0.63, v * 0.95, v]
-    },
-    false,
-  )
-  noise.repeat.set(18, 1)
-  const water = alloy(0x2a5166, 0.38, 0.486, {
-    map: noise,
-    bumpMap: noise,
-    bumpScale: 0.55,
-    emissive: 0x26556d,
-    emissiveIntensity: 0.64,
-    emissiveMap: noise,
-  })
+  // Keep the original parcel layout as water and land evolve independently.
+  for (let i = 0; i < 512 * 256; i++) rand()
   const point = (x, h, z) => floor(x + antipode, h, z)
   // A series of strips rather than one wide chord: all surface normals face the axis.
   function ribbon(mat, lo, hi, h, sections = 1) {
@@ -97,23 +68,23 @@ export function waterfront(city, b, facades, quality, maps) {
     0.84,
     5,
   )
-  ribbon(
-    water,
-    (x) => bank(x, -1),
-    (x) => bank(x, 1),
-    0.98,
-    3,
-  )
   const halls = facades.near(3.8, 11, false, 'diagrid')
   const villas = facades.near(1.2, 2, false, 'balcony')
   const roofs = [0x483933, 0x633e2e, 0x263241, 0x605854].map((c) => alloy(c, 0.16, 0.64))
   const footpath = (x, side) => 12.8 + 4.1 * Math.sin(x * 0.095 + side) + Math.sin(x * 0.19)
-  const cross = [-695, -521, -383, -217, -81, 65, 202, 357, 498, 655]
+  const cross = spans
   const nearBridge = (x) => cross.some((c) => Math.abs(c - x) < 6)
+  const sapling = riverTrees(b, maps)
   function tree(x, z, h) {
     const top = groves[Math.floor(rand() ** 1.35 * groves.length)]
     const tall = rand() < 0.16,
       w = h * (tall ? 0.39 : 0.72 + rand() * 0.38)
+    if (x > -203 && x < 248) {
+      if (Math.abs(z - river(x)) < halfWidth(x) + 6 || Math.abs(z - river(x)) > halfWidth(x) + 12)
+        sapling(x, z, Math.min(h, 2.16))
+      rand()
+      return
+    }
     b.block(top, x + antipode, 0.88 + h * 0.55, z, w, h, w, tall ? cone : crown, rand() * Math.PI)
   }
   for (const side of [-1, 1]) {
@@ -129,7 +100,8 @@ export function waterfront(city, b, facades, quality, maps) {
     )
     for (let x = -785; x < 785; x += 4) {
       if (nearBridge(x)) continue
-      b.block(gold, x + antipode, 1.35, bank(x, side) + side * 1.86, 0.11, 0.61, 0.11)
+      if (x < -102 || x > 176)
+        b.block(gold, x + antipode, 1.35, bank(x, side) + side * 1.86, 0.11, 0.61, 0.11)
       if (x % 3 !== 0) tree(x, bank(x, side) + side * (4.3 + rand()), 1.14 + rand() * 0.94)
     }
     // Intermittent tree stands leave open meadows around winding paths.
@@ -190,7 +162,7 @@ export function waterfront(city, b, facades, quality, maps) {
   }
   // Moored ferries, their fenders and finger piers follow the bank tangent.
   for (let x = -528; x < 530; x += 17) {
-    if (nearBridge(x) || rand() < 0.38) continue
+    if (nearBridge(x) || rand() < 0.38 || (x > -96 && x < 182)) continue
     const side = rand() > 0.5 ? 1 : -1
     const z = bank(x, side) - side * 2.46
     b.block(graphite, antipode + x, 1.1, z, 0.65, 0.22, 5.7)
@@ -262,11 +234,12 @@ export function waterfront(city, b, facades, quality, maps) {
       for (let k = 0; k < 16; k++) b.beam(j % 4 ? pearl : gold, arch(k), arch(k + 1), 0.14)
     }
   }
+  quays(b, maps, facades)
   // Cable-stayed crossings with a slightly arched roadway.
   for (const x of cross) {
     const w = halfWidth(x) + 8,
       z = river(x)
-    const arch = (k, u = 0, h = 0) => point(x + u, 2 + h + 3.2 * (1 - k * k), z + k * w)
+    const arch = (k, u = 0, h = 0) => point(x + u, archHeight(x, k) + h, z + k * w)
     for (const sign of [-1, 1]) {
       // Extend the approach from the bridge deck to the promenade.
       b.beam(graphite, arch(sign), point(x, 1.23, z + sign * (w + 9)), 4, 0.63)
@@ -275,9 +248,11 @@ export function waterfront(city, b, facades, quality, maps) {
       const t = j / 18,
         v = (j + 1) / 18
       b.beam(graphite, arch(t), arch(v), 4.0, 0.65)
+      if (x === 65) continue
       if (j % 3 === 0) b.beam(gold, arch(t, 0, 0.47), arch(v, 0, 0.47), 0.14)
       for (const sign of [-1, 1]) b.beam(window, arch(t, sign * 1.91, 0.4), arch(v, sign * 1.91, 0.4), 0.112)
     }
+    if (x === 65) continue
     for (const sign of [-1, 1]) {
       const peak = arch(sign * 0.61, 0, 15.6)
       for (const edge of [-2.1, 2.1]) {

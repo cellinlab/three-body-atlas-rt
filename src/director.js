@@ -1,14 +1,16 @@
-import { V, floor, clamp } from './kit.js'
+import { V, floor, clamp, R } from './kit.js'
+import { antipode, river } from './channel.js'
 import { boulevard } from './city.js'
 
-export const duration = 84
+export const duration = 104
 export const shots = [
   [0, '亚洲一号', 'ASIA ONE'],
   [16, '冲入云层', 'ASCENT'],
   [24, '倒悬之城', 'THE INVERTED CITY'],
-  [43.8, '世界尽头', 'NORTH TERMINUS'],
-  [53.8, '木卫二', 'EUROPA'],
-  [66.8, '木星之影', 'IN THE SHADOW OF JUPITER'],
+  [36, '河上飞行', 'RIVER RUN'],
+  [63.8, '世界尽头', 'NORTH TERMINUS'],
+  [73.8, '木卫二', 'EUROPA'],
+  [86.8, '木星之影', 'IN THE SHADOW OF JUPITER'],
 ]
 export const chapter = (t) => shots.findLastIndex(([start]) => t >= start)
 const ease = (p) => p * p * (3 - 2 * p)
@@ -57,24 +59,77 @@ const flight = [
   [23.74, 213, 7.1, 76, 47, -2, 68, -2.5],
   [24.35, 226, 7.6, 81, 45, -1.6, 72, -1.7],
   [27.7, 251, 12.2, 99, 43, 0, 73, 0],
-  [29.9, 308, 22, 122, 42, 3, 67, 2.3],
-  [32.8, 577, 39, 137, 43, 6, 61, 6],
-  [34.42, 718, 49, 192, 28, 6, 65, 10],
-  [35.14, 731, 47, 230, 17, 5, 68, 12],
-  [37.68, 575, 36, 416, -8, 1, 60, 13],
-  [40.2, 563, 34, 513, -14, -3, 58, 19],
-  [43, 489, 35, 910, -2.3, 0, 54, 12],
+  [29.9, 308, 23, 122, 42, 3, 67, 2.3],
 ]
+// Seconds, opposite-deck arc coordinate, altitude, axial offset from channel,
+// pitch and yaw (degrees), vertical field, roll. During low flight pitch is
+// relative to the local horizon and heading follows the bend ahead.
+const passage = [
+  [27, 11, 554, 230, 43, 0, 73, 0],
+  [27.7, 12.2, 549, 221, 43, 0, 73, 0],
+  [29.5, 47, 493, 155, 46, -9, 69, 21],
+  [31.6, 137, 302, 101, 52, -21, 65, 82],
+  [33.4, 166, 124, 41, 49, 12, 64, 142],
+  [34.9, 151, 42, 9, 38, 59, 62, 171],
+  [36.25, 136, 12, 1.3, 17, 83, 60, 180],
+  [37.8, 123, 4.1, 0, 8, 88, 57, 180],
+  [39.6, 111, 1.98, -0.22, 4, 90, 56, 180],
+  [41.5, 97, 1.66, -0.37, 2, 90, 54, 180],
+  [43.2, 83, 1.53, -0.06, 1.5, 90, 55, 180],
+  [44.68, 69.1, 1.38, 0.12, -2.6, 90, 60, 180],
+  [45.5, 65, 1.34, 0.18, -4.1, 90, 63, 180],
+  [46.32, 60.9, 1.39, 0.24, -2.6, 90, 61, 180],
+  [47.6, 48, 1.53, 0.48, 0.4, 90, 59, 180],
+  [50.2, 28, 1.73, 0.24, 1, 90, 56, 180],
+  [52.4, 10, 3.5, 0, -3, 90, 61, 180],
+  [53.8, -3, 15.2, 1, -12, 56, 65, 180],
+  [55.6, -19, 80, 2, -23, 37, 63, 181],
+  [57.4, -30, 199, 0, -22, 9, 59, 185],
+  [59.5, -20, 240, -85, -12, -8, 55, 185],
+  [61.1, 12, 263, -276, -8, -3, 54, 180],
+  [63, 35, 311, -382.04 - river(35), -2.3, 0, 54, 180],
+]
+// The up vector turns with the cylinder. Keep the same side of the roll
+// branch at pi, even through bends where the heading changes sign.
+export function riverCamera(t) {
+  const [x, h, offset, pitch, yaw, fov, bank] = track(passage, t, 0, -133.84)
+  const eye = floor(antipode + x, h, river(x) + offset)
+  const a = x / R,
+    rad = Math.PI / 180
+  const low = smooth(34.6, 37.8, t) * (1 - smooth(52.5, 56.8, t))
+  const up = V(Math.sin(a), -Math.cos(a), 0)
+  const tangent = V(Math.cos(a), Math.sin(a), (river(x - 9) - river(x + 1)) / 10).normalize()
+  const along = tangent.multiplyScalar(Math.cos(pitch * rad)).addScaledVector(up, -Math.sin(pitch * rad))
+  const dir = V(
+    Math.sin(yaw * rad) * Math.cos(pitch * rad),
+    Math.sin(pitch * rad),
+    -Math.cos(yaw * rad) * Math.cos(pitch * rad),
+  )
+    .lerp(along, low)
+    .normalize()
+  const right = dir
+    .clone()
+    .cross(V(0, 1, 0))
+    .normalize()
+  const vertical = right.clone().cross(dir)
+  const local = Math.PI + Math.atan2(right.dot(up), -vertical.dot(up))
+  const roll = bank * rad + (local - bank * rad) * low
+  return { eye, aim: eye.clone().addScaledVector(dir, 100), fov, roll }
+}
 export function coachZ(t) {
   // The bus waits for the door chime, then rises to cruising speed over four seconds.
   const x = clamp(t - 6, 0, 4)
   return 585 + 1.84 * (4 - (x * x) / 8 - Math.max(t - 10, 0))
 }
-export function director(time) {
-  const shot = chapter(time),
+export function director(seconds) {
+  // The inserted river passage ends before the three lamps switch off.
+  const time = seconds >= 56 ? seconds - 20 : Math.min(seconds, 36)
+  const shot = chapter(seconds),
     cut = time < 43 ? 0 : time < 53 ? 1 : time < 66 ? 2 : 3
   let eye, aim, fov, roll
-  if (cut === 0) {
+  if (seconds >= 29.6 && seconds < 63) {
+    ;({ eye, aim, fov, roll } = riverCamera(seconds))
+  } else if (cut === 0) {
     const [h, x, path, tilt, yaw, angle, bank] = track(flight, time, 0, 132)
     const z = coachZ(time) - path
     const r = Math.PI / 180
@@ -93,6 +148,14 @@ export function director(time) {
       )
     roll = bank * r
     fov = angle
+    if (seconds > 27.7) {
+      const blend = smooth(27.7, 29.6, seconds)
+      const d = riverCamera(seconds)
+      eye.lerp(d.eye, blend)
+      aim.lerp(d.aim, blend)
+      roll += (d.roll - roll) * blend
+      fov += (d.fov - fov) * blend
+    }
   } else if (cut === 1) {
     const p = (time - 43) / 10
     // Continue along the same axis. The far wall at the end of the preceding
@@ -111,7 +174,7 @@ export function director(time) {
     )
     eye = V(x, y, z)
     aim = V(-7.77757 * (1 - p), 13.631 * (1 - p), -2250)
-    roll = (bank * Math.PI) / 180
+    roll = Math.PI + ((bank - 12) * Math.PI) / 180
     fov = angle
   } else if (cut === 2) {
     const p = (time - 53) / 13,
@@ -132,5 +195,18 @@ export function director(time) {
   const exposure =
     smooth(0, 0.77, Math.min(...[53, 66].map((t) => Math.abs(time - t)))) * (1 - smooth(82.3, 84, time))
   const haze = 0.00119 - 0.00066 * smooth(20, 23.9, time) - 0.00019 * night
-  return { time, eye, aim, fov, roll, shot, cut, exterior: cut >= 2, night, exposure, haze }
+  return {
+    time: seconds,
+    story: time,
+    eye,
+    aim,
+    fov,
+    roll,
+    shot,
+    cut,
+    exterior: cut >= 2,
+    night,
+    exposure,
+    haze,
+  }
 }

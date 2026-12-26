@@ -1,4 +1,4 @@
-// Rebuild the 84 s mix from locally supplied production stems.
+// Rebuild the 104 s mix from locally supplied production stems.
 // vo*.wav are dry mono narration, radio-*.mp3 are announcement voices.
 // v3score.wav, v3street.wav, v3cloud.wav and v3port.wav are separate stereo takes.
 import { spawnSync } from 'node:child_process'
@@ -6,6 +6,8 @@ import { resolve } from 'node:path'
 import { mkdirSync } from 'node:fs'
 const directory = process.argv[2]
 if (!directory) throw Error('Provide the directory containing the dry recordings and ambience')
+// The three river stems can live alongside the originals or in a separate directory.
+const riverDirectory = process.argv[3] || directory
 const cues = [
   ['radio-0', 0.12, 4.829],
   ['vo0', 5.68, 5.18],
@@ -21,14 +23,14 @@ const cues = [
   ['vo10', 66.55, 3.655],
   ['vo6', 71.08, 3.244],
   ['vo7', 76.24, 3.219],
-]
+].map(([file, t, d]) => [file, t >= 36 ? t + 20 : t, d])
 const args = ['-nostdin', '-hide_banner', '-v', 'error']
 const parts = [],
   voice = [],
   fx = []
 let next = 0
 function input(file) {
-  args.push('-i', resolve(directory, file))
+  args.push('-i', resolve(file.startsWith('v5') ? riverDirectory : directory, file))
   return '[' + next++ + ':a]'
 }
 function add(group, source, start, filters) {
@@ -58,7 +60,7 @@ for (const [file, start] of cues) {
 }
 add(fx, input('v3street.wav'), 0.71, 'volume=0.8dB,afade=t=in:d=0.18,afade=t=out:st=17:d=4')
 add(fx, input('v3cloud.wav'), 16.39, 'volume=-4.8dB,afade=t=in:d=1.6,afade=t=out:st=5.12:d=1.02:curve=hsin')
-add(fx, input('v3port.wav'), 49.66, 'volume=-1.35dB,afade=t=in:d=0.25,afade=t=out:st=15:d=4')
+add(fx, input('v3port.wav'), 69.66, 'volume=-1.35dB,afade=t=in:d=0.25,afade=t=out:st=15:d=4')
 // Short air-pressure releases under the three solar shutdowns and a low
 // ventilation bed fading along the axis into the port.
 function air(start, len, lo, hi, attack, release, gain, pan = 0) {
@@ -93,11 +95,11 @@ air(21.35, 1.89, 29, 112, 0.63, 0.68, 0.288)
 air(23.46, 1.84, 29, 92, 0.13, 1.64, 0.41)
 air(23.55, 17.9, 45, 420, 2.2, 3, 0.136, 0.33)
 air(24.2, 15.4, 275, 2720, 4.2, 3.1, 0.035, -0.4)
-for (const off of [37.83, 39.23, 40.63]) air(off, 1.44, 29, 88, 0.115, 1.31, 0.55)
-air(41.36, 12.5, 38, 153, 1.54, 2.7, 0.32)
-air(44.6, 8.3, 115, 1510, 4.3, 1.7, 0.076, 0.32)
-air(65.8, 16.8, 34, 71, 0.8, 5, 0.23)
-air(65.95, 6.8, 71, 520, 0.72, 5.65, 0.07, -0.37)
+for (const off of [57.83, 59.23, 60.63]) air(off, 1.44, 29, 88, 0.115, 1.31, 0.55)
+air(61.36, 12.5, 38, 153, 1.54, 2.7, 0.32)
+air(64.6, 8.3, 115, 1510, 4.3, 1.7, 0.076, 0.32)
+air(85.8, 16.8, 34, 71, 0.8, 5, 0.23)
+air(85.95, 6.8, 71, 520, 0.72, 5.65, 0.07, -0.37)
 // Ramp down before dialogue, follow pauses and release smoothly after lines.
 const duck = cues
   .map(([, t, d]) => 'clip((t-' + (t - 0.39) + ')/0.36,0,1)*clip((' + (t + d + 0.69) + '-t)/0.69,0,1)')
@@ -108,28 +110,74 @@ const chain = (list, name) =>
     list.join('') +
       'amix=inputs=' +
       list.length +
-      ':normalize=0,apad=whole_dur=84,atrim=end=84,asetpts=N/SR/TB[' +
+      ':normalize=0,apad=whole_dur=104,atrim=end=104,asetpts=N/SR/TB[' +
       name +
       ']',
   )
+// Let the first chord decay as the camera rolls, then bring the original
+// score back on the climb to the axis. Keep the ferry passes clear of speech.
+parts.push(
+  score + 'atrim=start=0.235,aresample=48000,asetpts=N/SR/TB,asplit[day][late]',
+  '[day]atrim=end=32,afade=t=out:st=30:d=2,apad=whole_dur=52[pre]',
+  '[late]atrim=start=32,asetpts=N/SR/TB,afade=t=in:d=1.6[post]',
+  '[pre][post]concat=n=2:v=0:a=1[long]',
+)
+add(
+  fx,
+  input('v5glide.wav'),
+  32.6,
+  "volume='9.0+5.0*clip((10-t)/3,0,1)':eval=frame,afade=t=in:d=1.5,afade=t=out:st=20:d=3.8",
+)
+add(fx, input('v5river.wav'), 34.6, 'highpass=f=65,volume=10dB,afade=t=in:d=3.4,afade=t=out:st=18.6:d=4.2')
+air(44.55, 2.1, 29, 142, 0.6, 0.75, 0.26)
+air(49.8, 10.2, 41, 420, 3.2, 3.6, 0.17, -0.22)
+function pass(t, side, gain, underBridge = false) {
+  const balance = side < 0 ? 'c0=c0|c1=0.35*c1' : 'c0=0.35*c0|c1=c1'
+  const echo = underBridge ? ',aecho=0.93:0.91:67|130|216:0.38|0.25|0.12' : ''
+  const engine = input('v5launch.wav')
+  parts.push(engine + 'asplit[approach' + next + '][depart' + next + ']')
+  add(
+    fx,
+    '[approach' + next + ']',
+    t - 5.64,
+    'atrim=end=5.96,volume=' +
+      gain +
+      'dB,afade=t=in:d=3.9,afade=t=out:st=5.45:d=0.5,pan=stereo|' +
+      balance +
+      echo,
+  )
+  add(
+    fx,
+    '[depart' + next + ']',
+    t - 0.17,
+    'areverse,asetrate=44100,lowpass=f=1600,volume=' +
+      gain +
+      'dB,afade=t=in:d=0.4,afade=t=out:st=0.42:d=2.4,pan=stereo|' +
+      balance +
+      echo,
+  )
+}
+pass(41.04, -1, 15)
+pass(44.58, 1, 15, true)
+pass(49.4, -1, 11)
+pass(49.55, 1, 8)
 chain(voice, 'words')
 chain(fx, 'air')
 parts.push(
-  score +
-    "atrim=start=0.235,aresample=48000,asetpts=N/SR/TB,volume='(0.71+0.65*clip((t-23.05)/0.42,0,1)*clip((26.28-t)/1.03,0,1)+0.65*clip((19-t)/4,0,1)+0.31*clip((t-32)/2,0,1)*clip((52-t)/2,0,1))*(1-0.55*min(1," +
+  "[long]volume='(0.71+0.65*clip((t-23.05)/0.42,0,1)*clip((26.28-t)/1.03,0,1)+0.65*clip((19-t)/4,0,1)+0.31*clip((t-52)/2,0,1)*clip((72-t)/2,0,1))*(1-0.55*min(1," +
     duck +
-    "))':eval=frame,afade=t=out:st=81.55:d=2.2[score]",
+    "))':eval=frame,afade=t=out:st=101.55:d=2.2[score]",
 )
 parts.push('[score][air]amix=inputs=2:normalize=0,asplit[bed][alt]')
 const output =
-  'alimiter=limit=0.82:attack=5:release=90:level=false:latency=true,apad=whole_dur=84,atrim=end=84,asetpts=N/SR/TB'
+  'alimiter=limit=0.82:attack=5:release=90:level=false:latency=true,apad=whole_dur=104,atrim=end=104,asetpts=N/SR/TB'
 parts.push('[bed][words]amix=inputs=2:normalize=0,' + output + '[mix]')
 parts.push('[alt]' + output + '[me]')
 mkdirSync('public/audio', { recursive: true })
 args.push('-filter_complex', parts.join(';'))
 for (const [key, path] of [
   ['mix', 'public/audio/asia-one-zh.m4a'],
-  ['me', resolve(directory, 'music-effects.m4a')],
+  ['me', resolve(directory, 'music-effects5.m4a')],
 ])
   args.push(
     '-map',

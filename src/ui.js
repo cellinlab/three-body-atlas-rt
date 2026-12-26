@@ -194,7 +194,7 @@ export function controls(camera, params) {
       e.preventDefault()
       jump(time + (k === 'ArrowLeft' ? -3 : 3))
     }
-    if (/^Digit[1-6]$/.test(k)) jump(shots[Number(k.at(-1)) - 1][0])
+    if (/^Digit[1-7]$/.test(k)) jump(shots[Number(k.at(-1)) - 1][0])
     if (/^Key[WASDQE]$/.test(k) && !free) setFree(true)
     keys.add(k)
     visible()
@@ -205,7 +205,7 @@ export function controls(camera, params) {
     fingers.clear()
   })
   function velocity() {
-    return [43, 5, 102, 55, 16, 950][chapter(time)]
+    return [43, 5, 102, 4, 55, 16, 950][chapter(time)]
   }
   const axis = (a, b) => Number(keys.has('Key' + a)) - Number(keys.has('Key' + b))
   if (playing) audio.toggle(time, false, speed)

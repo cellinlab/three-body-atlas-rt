@@ -1,3 +1,5 @@
+import { service } from './ferries.js'
+import { riverSurface } from './water.js'
 import { materials } from './materials.js'
 import * as T from 'three/webgpu'
 import { optics } from './optics.js'
@@ -28,6 +30,8 @@ async function init() {
   scene.background = new T.Color(0x010309)
   const maps = await materials()
   const count = buildCity(city, level, maps)
+  const water = riverSurface(city, native, level)
+  const sail = service(city, maps)
   const sky = atmosphere(city)
   const road = transit(city, level, maps)
   const orbit = await exterior(space, city, level, maps)
@@ -71,13 +75,21 @@ async function init() {
         2 * Math.atan(Math.tan(T.MathUtils.degToRad(d.fov / 2)) * Math.max(1, 0.98 / camera.aspect)),
       )
     }
-    camera.near = d.exterior ? (d.cut === 2 ? 0.075 : 6) : time < 18 ? 0.022 : 0.32
+    camera.near = d.exterior
+      ? d.cut === 2
+        ? 0.075
+        : 6
+      : time < 18 || (time > 34 && time < 56)
+        ? 0.022
+        : 0.32
     camera.far = d.exterior ? 129000 : 6000
     camera.updateProjectionMatrix()
-    if (d.exterior) orbit(time < 66 ? 46 + ((time - 53) * 11) / 13 : 57 + ((time - 66) * 15) / 18)
+    if (d.exterior) orbit(d.story < 66 ? 46 + ((d.story - 53) * 11) / 13 : 57 + ((d.story - 66) * 15) / 18)
     else {
-      sky(time, d.night)
+      sky(d.story, d.night)
       road(time)
+      water(time, camera)
+      sail(time)
     }
     draw(d)
     if (frame++ === 1 || frame === 12) {

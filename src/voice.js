@@ -1,3 +1,4 @@
+import { duration } from './director.js'
 // Run the tour on the audio hardware clock when available. Every seek or rate
 // change creates a fresh source, with a single shared decoded buffer.
 export function narration(button) {
@@ -23,7 +24,7 @@ export function narration(button) {
   }
   async function sync(time, playing, speed) {
     stop()
-    if (!available || muted || !playing || time >= 84) return
+    if (!available || muted || !playing || time >= duration) return
     const id = ticket
     waiting = time
     try {

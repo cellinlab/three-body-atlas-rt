@@ -8,6 +8,9 @@ import { R, floor, tau, spin, length, rng } from '../src/kit.js'
 import { director, chapter, shots, duration } from '../src/director.js'
 import { banks, origin, extent } from '../src/cumulus.js'
 import { antipode, river, bank, reserve, waterfront, skyline } from '../src/waterfront.js'
+import { wave, riverSurface } from '../src/water.js'
+import { archHeight, channel, halfWidth, waterLevel } from '../src/channel.js'
+import { routes, sailing } from '../src/ferries.js'
 import { Batch } from '../src/kit.js'
 import { Texture, Group, MeshStandardMaterial, Matrix4, Vector3 } from 'three/webgpu'
 
@@ -20,11 +23,11 @@ test('one revolution closes the 8 km diameter habitat and gravity points radiall
     assert.ok(Math.abs(floor(s, 10, 0).length() - 390) < 1e-8)
   }
 })
-test('deterministic lots and six navigation markers', () => {
+test('deterministic lots and seven navigation markers', () => {
   const a = rng(5),
     b = rng(5)
   for (let i = 0; i < 500; i++) assert.equal(a(), b())
-  assert.equal(shots.length, 6)
+  assert.equal(shots.length, 7)
   shots.forEach(([start], i) => {
     assert.equal(chapter(start), i)
     if (i) assert.equal(chapter(start - 0.001), i - 1)
@@ -86,15 +89,15 @@ test('a continuous shot flies from the road through the weather deck and into th
   assert.ok(director(21).eye.y > cloudFloor && director(21).eye.y < -218)
   assert.ok(director(32).eye.y > cloudTop)
   assert.equal(director(24).exposure, 1)
-  assert.ok(director(52.8).eye.z < -2200)
-  for (let frame = 1; frame < 53 * 24; frame++) {
+  assert.ok(director(72.8).eye.z < -2200)
+  for (let frame = 1; frame < 73 * 24; frame++) {
     const a = director((frame - 1) / 24),
       b = director(frame / 24)
     assert.ok(a.eye.distanceTo(b.eye) < 13)
     assert.ok(a.aim.sub(a.eye).angleTo(b.aim.sub(b.eye)) < 0.041)
-    if (frame < 52 * 24) assert.equal(b.exposure, 1)
+    if (frame < 72 * 24) assert.equal(b.exposure, 1)
   }
-  for (const cut of [53, 66]) {
+  for (const cut of [73, 86]) {
     assert.equal(director(cut).exposure, 0)
     assert.equal(director(cut + 1).exposure, 1)
   }
@@ -138,21 +141,21 @@ test('the river approach stays clear of the landmark structures and bridges', ()
     b = new Batch()
   const mat = new MeshStandardMaterial()
   const facades = Object.assign(Array(6).fill(mat), { near: () => mat })
-  const maps = { meadow: new Texture(), panels: new Texture() }
+  const maps = { meadow: new Texture(), panels: new Texture(), foliage: new Texture(), lobby: new Texture() }
   waterfront(g, b, facades, 0, maps)
   skyline(b, facades, maps)
   assert.ok(b.finish(g) > 1000)
   const inv = new Matrix4(),
     center = new Vector3(),
     position = new Vector3()
-  const path = Array.from({ length: 193 }, (_, i) => director(32 + i / 24).eye)
+  const path = Array.from({ length: 793 }, (_, i) => director(30 + i / 24).eye)
   for (const obj of g.children) {
     if (!obj.isInstancedMesh) continue
     for (let i = 0; i < obj.count; i++) {
       obj.getMatrixAt(i, inv)
       center.setFromMatrixPosition(inv)
       assert.ok(center.toArray().every(Number.isFinite))
-      if (Math.abs(center.x) > 120 || center.y > 370) continue
+      if (Math.abs(center.x) > 205 || center.y < 65) continue
       inv.invert()
       for (const p of path) {
         position.copy(p).applyMatrix4(inv)
@@ -161,4 +164,60 @@ test('the river approach stays clear of the landmark structures and bridges', ()
       }
     }
   }
+})
+
+test('water and ferry routes move continuously and are reproducible on seek', () => {
+  assert.ok(routes.some((r) => r[1] > 0) && routes.some((r) => r[1] < 0))
+  for (const route of routes) {
+    const a = sailing(route, 41)
+    assert.deepEqual(a, sailing(route, 41))
+    assert.ok(Math.abs(a.x - sailing(route, 42).x) > 0.8)
+    assert.ok(Math.abs(a.offset) < halfWidth(a.x) - 2)
+  }
+  const scene = new Group()
+  const update = riverSurface(scene, true, 2)
+  const water = scene.children[0]
+  const { position, normal } = water.geometry.attributes
+  const camera = { position: director(45).eye }
+  update(44, camera)
+  const start = position.array.slice(),
+    slopes = normal.array.slice(),
+    uv = water.material.normalMap.offset.clone()
+  update(45, camera)
+  assert.ok(position.array.some((n, i) => Math.abs(n - start[i]) > 0.009))
+  assert.ok(normal.array.some((n, i) => Math.abs(n - slopes[i]) > 0.009))
+  assert.ok(uv.distanceTo(water.material.normalMap.offset) > 0.04)
+  update(44, camera)
+  assert.deepEqual(position.array, start)
+  assert.deepEqual(normal.array, slopes)
+  assert.deepEqual(water.material.normalMap.offset, uv)
+  water.geometry.dispose()
+  water.material.normalMap.dispose()
+  water.material.dispose()
+})
+
+test('the roll settles above the river and the camera crosses beneath the deck, clear of traffic', () => {
+  assert.ok(Math.abs(director(27.7).roll) < 0.01)
+  assert.ok(Math.abs(director(38).roll - Math.PI) < 0.4)
+  let under = 0
+  for (let f = 28 * 24; f <= 56 * 24; f++) {
+    const t = f / 24
+    const { eye, roll } = director(t)
+    assert.ok(Math.abs(roll - director(t - 1 / 24).roll) < 0.035)
+    if (t < 38 || t > 52) continue
+    const x = Math.atan2(-eye.x, eye.y) * R
+    const h = R - Math.hypot(eye.x, eye.y)
+    assert.ok(Math.abs(eye.z - river(x)) < halfWidth(x) * 0.1)
+    assert.ok(h - waterLevel - wave(x, eye.z, t) > 0.34)
+    if (Math.abs(x - 65) < 3.5) {
+      const k = (eye.z - river(65)) / (halfWidth(65) + 8)
+      assert.ok(archHeight(65, k) - 0.5 - h > 0.9)
+      under++
+    }
+    for (const route of routes) {
+      const ship = sailing(route, t)
+      assert.ok(eye.distanceTo(channel(ship.x, ship.offset)) > 2)
+    }
+  }
+  assert.ok(under >= 30)
 })
