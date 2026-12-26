@@ -5,7 +5,11 @@
 
 Follow a city bus through Asia One. Eight kilometres overhead, another neighbourhood hangs upside down behind the clouds. Pause, turn around to see the elevated tracks you just passed, or fly towards the axis.
 
-![Native hybrid render over Asia One](docs/city.jpg)
+<p align="center">
+  <a href="docs/city.jpg"><img src="docs/asia-one.gif" width="100%" alt="An inverted city, a ferry on the river, a climb to the axis and Europa over the spaceport"></a>
+  <br>
+  <sub>Four shots from the 120-second ThreeRT render · Click the preview for a full-resolution still</sub>
+</p>
 
 | Street level | Europa pass | Jupiter’s shadow |
 | --- | --- | --- |
