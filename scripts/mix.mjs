@@ -11,8 +11,8 @@ const cues = [
   ['vo0', 5.68, 5.18],
   ['vo1', 11.41, 4.076],
   ['vo8', 16.3, 4.513],
-  ['vo2', 25.37, 4.098],
-  ['vo9', 30.22, 5.404],
+  ['vo2', 25.97, 4.098],
+  ['vo9', 30.58, 5.404],
   ['vo3', 36.55, 4.294],
   ['vo4', 43.03, 5.381],
   ['radio-1', 49.15, 3.843],
@@ -57,7 +57,7 @@ for (const [file, start] of cues) {
   )
 }
 add(fx, input('v3street.wav'), 0.71, 'volume=0.8dB,afade=t=in:d=0.18,afade=t=out:st=17:d=4')
-add(fx, input('v3cloud.wav'), 16.39, 'volume=0.4dB,afade=t=in:d=1.6,afade=t=out:st=9:d=2')
+add(fx, input('v3cloud.wav'), 16.39, 'volume=-4.8dB,afade=t=in:d=1.6,afade=t=out:st=5.12:d=1.02:curve=hsin')
 add(fx, input('v3port.wav'), 49.66, 'volume=-1.35dB,afade=t=in:d=0.25,afade=t=out:st=15:d=4')
 // Short air-pressure releases under the three solar shutdowns and a low
 // ventilation bed fading along the axis into the port.
@@ -88,6 +88,9 @@ function air(start, len, lo, hi, attack, release, gain, pan = 0) {
 }
 air(0, 19, 31, 95, 1, 3, 0.167)
 air(1, 19.6, 262, 1740, 1.8, 4, 0.043, -0.31)
+// The wind folds into low pressure, then leaves a short gap before the strings.
+air(21.35, 1.89, 29, 112, 0.63, 0.68, 0.288)
+air(23.46, 1.84, 29, 92, 0.13, 1.64, 0.41)
 air(23.55, 17.9, 45, 420, 2.2, 3, 0.136, 0.33)
 air(24.2, 15.4, 275, 2720, 4.2, 3.1, 0.035, -0.4)
 for (const off of [37.83, 39.23, 40.63]) air(off, 1.44, 29, 88, 0.115, 1.31, 0.55)
@@ -113,9 +116,9 @@ chain(voice, 'words')
 chain(fx, 'air')
 parts.push(
   score +
-    "aresample=48000,asetpts=N/SR/TB,volume='(0.71+0.65*clip((19-t)/4,0,1)+0.31*clip((t-32)/2,0,1)*clip((52-t)/2,0,1))*(1-0.55*min(1," +
+    "atrim=start=0.235,aresample=48000,asetpts=N/SR/TB,volume='(0.71+0.65*clip((t-23.05)/0.42,0,1)*clip((26.28-t)/1.03,0,1)+0.65*clip((19-t)/4,0,1)+0.31*clip((t-32)/2,0,1)*clip((52-t)/2,0,1))*(1-0.55*min(1," +
     duck +
-    "))':eval=frame,afade=t=out:st=81.8:d=2.2[score]",
+    "))':eval=frame,afade=t=out:st=81.55:d=2.2[score]",
 )
 parts.push('[score][air]amix=inputs=2:normalize=0,asplit[bed][alt]')
 const output =

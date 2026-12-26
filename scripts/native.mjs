@@ -103,6 +103,6 @@ else if (action === 'run') {
     '14',
     '-movflags',
     '+faststart',
-    join(root, 'out', 'asia-one-v3-zh-' + start + '-' + end + '.mp4'),
+    join(root, 'out', 'asia-one-v4-zh-' + start + '-' + end + '.mp4'),
   ])
 } else throw Error('Expected build, run or film')

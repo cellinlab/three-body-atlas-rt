@@ -15,9 +15,11 @@ An unofficial interpretation of the Bunker World in Liu Cixin’s *Death’s End
 
 ## Explore
 
-Space plays or pauses. Keys 1–6 jump to the boulevard, ascent, inverted city, north terminus, Europa and Jupiter. Left and right seek three seconds. H hides the controls. M toggles sound. Try the wet road at 00:12, the cloud breakthrough at 00:24 and the shuttle crossing Europa after 00:54.
+Space plays or pauses. Keys 1–6 jump to the boulevard, ascent, inverted city, north terminus, Europa and Jupiter. Left and right seek three seconds. H hides the controls. M toggles sound. Try the wet road at 00:12, the orchestral entrance as the camera clears the cumulus at 00:23.4, the inverted [riverfront](src/waterfront.js) at 00:34 and the shuttle crossing Europa after 00:54.
 
 Drag or press F to take over. Use WASD, Q/E, Shift and the wheel or pinch gesture. R returns to the tour. Free flight has no collision detection. A cut separates interior and exterior views.
+
+![Riverfront parks, homes and research campus rendered in ThreeRT](docs/river.jpg)
 
 ## Browser
 
@@ -47,7 +49,7 @@ Allow time for shader compilation. Press ? to see the renderer status. Rebuild a
 
 ## Export and test
 
-With FFmpeg and libx264, run `npm run film -- 16 31` for the cloud breakthrough, or `npm run film` for the entire tour. Output is a 2560 × 1072 movie at 24 fps with Mandarin narration, an original score and stereo effects under out. The temporary PNG sequence needs several GB for the full tour. Existing video files are protected from overwrites.
+With FFmpeg and libx264, run `npm run film -- 16 42` for the cloud breakthrough, or `npm run film` for the entire tour. Output is a 2560 × 1072 movie at 24 fps with Mandarin narration, an original score and stereo effects under out. The temporary PNG sequence needs several GB for the full tour. Existing video files are protected from overwrites.
 
 Run `npm test` and `npm run build && npm run test:browser` with Chrome installed. The native Metal renderer, shot export and app launch were tested on an Apple M5 Max. The offline frame rate says nothing about live performance.
 

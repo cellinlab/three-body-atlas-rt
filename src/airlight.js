@@ -59,7 +59,10 @@ export function weather(size = 96) {
       for (let x = 0; x < size; x++, k++) {
         const above = (j) => sum[(((z + size - j) % size) * size + ((y + j) % size)) * size + x]
         data[4 * k] = Math.min(255, Math.round(sum[k] * 244))
-        data[4 * k + 1] = Math.min(255, Math.round(244 * (0.51 * above(2) + 0.32 * above(5) + 0.17 * above(9))))
+        data[4 * k + 1] = Math.min(
+          255,
+          Math.round(244 * (0.51 * above(2) + 0.32 * above(5) + 0.17 * above(9))),
+        )
         data[4 * k + 3] = 255
       }
   const map = new T.Data3DTexture(data, size, size, size)
@@ -70,8 +73,8 @@ export function weather(size = 96) {
   return map
 }
 
-export const cloudFloor = -324,
-  cloudTop = -65
+import { banks, cloudFloor, cloudTop, origin as bounds, extent } from './cumulus.js'
+export { cloudFloor, cloudTop }
 // Trace the interval inside the weather layer, ending at the first solid surface.
 // Light and extinction are accumulated front to back in linear HDR.
 export function airlight(distance, level, film) {
@@ -85,7 +88,8 @@ export function airlight(distance, level, film) {
   const seed = rng(371)
   const dither = texture(256, 256, () => [seed() * 255, 0, 0], false)
   const field = weather(level ? 96 : 64)
-  const steps = film ? 58 : level === 0 ? 19 : 32
+  const shapes = banks(level)
+  const steps = film ? 126 : level === 0 ? 35 : 64
   const march = Fn(() => {
     const ray = forward.add(right.mul(uv().x.sub(0.5))).sub(up.mul(uv().y.sub(0.5)))
     const dir = ray.normalize().toVar()
@@ -100,56 +104,73 @@ export function airlight(distance, level, film) {
       .level(0)
       .r.toVar()
     If(stop.greaterThan(entry).and(enabled.greaterThan(0.5)), () => {
-      const stride = stop.sub(entry).div(steps).min(16).toVar()
-      const t = entry.add(jitter.mul(0.8).add(0.1).mul(stride)).toVar()
-      const forwardLight = dir
-        .dot(vec3(-0.11, 0.64, -0.76))
-        .max(0)
-        .pow(7)
+      // Chord through the bounded bank, with distance-guided skips in empty air.
+      const stride = stop
+        .sub(entry)
+        .div(steps)
+        .min(film ? 1.36 : 3.8)
+        .toVar()
+      const t = entry.add(jitter.mul(stride)).toVar()
+      const L = vec3(0, 0.66, -0.75)
+      const forwardLight = dir.dot(L).max(0).pow(6).toVar()
+      const flow = clock.sub(23.5)
+      const base = vec3(...bounds)
+      const scale = vec3(...extent)
       Loop(steps, () => {
-        If(trans.lessThan(0.012), () => {
+        If(trans.lessThan(0.002).or(t.greaterThanEqual(stop)), () => {
           Break()
         })
-        const p = origin.add(dir.mul(t)).toVar()
-        const local = p.add(vec3(clock.mul(0.68), 0, clock.mul(-0.43))).toVar()
-        const noise = texture3D(field, local.div(208)).level(0).toVar()
-        const detail = texture3D(field, local.zxy.div(62)).level(0).toVar()
-        // Higher windward shoulders on both sides of the flight corridor.
-        const shoulder = p.x.abs().sub(18).mul(0.011).saturate().toVar()
-        const top = shoulder.mul(152).sub(218).add(noise.b.sub(0.5).mul(18))
-        const h = p.y.sub(cloudFloor).div(top.sub(cloudFloor)).saturate().toVar()
-        const falloff = h.mul(h.oneMinus()).mul(4).max(0)
-        const core = p.xz.sub(vec2(-6, 502)).length().mul(-0.016).exp()
-        const wisp = texture3D(field, local.yzx.div(24)).level(0).toVar()
-        const profile = noise.r
-          .mul(0.74)
-          .add(detail.r.mul(0.41))
-          .add(core.mul(0.175))
-          .add(wisp.r.mul(0.216))
-          .sub(1.006)
-          .add(falloff.mul(0.342))
-          .sub(detail.b.mul(0.085))
-          .add(shoulder.mul(0.075))
+        const pos = t.add(jitter.sub(0.5).mul(stride).mul(1.04)).max(entry)
+        const p = origin.add(dir.mul(pos)).toVar()
+        const wind = p.add(vec3(flow.mul(0.86), flow.mul(-2.52), flow.mul(0.46))).toVar()
+        const roll = texture3D(field, wind.div(165)).level(0).rgb.sub(0.5).toVar()
+        const squash = p.x.abs().sub(32).mul(0.012).saturate()
+        const spin = roll.z.mul(1.9)
+        const q = p
+          .mul(vec3(squash.mul(-0.21).add(1), 1, 1))
+          .add(vec3(0, p.x.mul(-0.13), 0))
+          .add(vec3(spin.sin(), spin.cos().sub(0.85), roll.x).mul(10))
+          .add(vec3(roll.z, roll.x, roll.y).mul(vec3(13, 31, 26)))
+          .add(vec3(flow.mul(0.45), flow.mul(-0.59), flow.mul(0.23)))
+          .toVar()
+        const bank = texture3D(shapes, q.sub(base).div(scale)).level(0).toVar()
+        const inside = bank.r.sub(0.502).mul(51).toVar()
+        // Deform the edge in a rising curl. Small scales move faster than the column.
+        const offset = vec3(0, flow.mul(-1.92), flow.mul(1.04))
+        const noise = texture3D(field, wind.zxy.div(121)).level(0).toVar()
+        const detail = texture3D(field, wind.add(offset).div(43).add(roll.mul(0.146)))
+          .level(0)
+          .toVar()
+        const fine = texture3D(field, wind.add(offset.mul(1.32)).yzx.div(15))
+          .level(0)
+          .toVar()
+        const erosion = noise.r
+          .sub(0.51)
+          .mul(26)
+          .add(detail.r.sub(0.52).mul(10))
+          .add(fine.r.sub(0.52).mul(4.3))
+          .add(fine.b.sub(0.5).mul(0.72))
+          .toVar()
+        const depth = inside.add(erosion).toVar()
+        const amount = depth.add(1.9).mul(0.23).saturate().toVar()
+        const sky = bank.b.mul(-5.8).exp().toVar()
+        const lightDepth = bank.g
+          .mul(9)
+          .add(noise.g.sub(noise.r).mul(3.7))
+          .add(detail.g.sub(detail.r).mul(1.85))
+          .add(erosion.mul(0.091))
           .max(0)
-        const amount = profile.mul(4.75).saturate().mul(falloff).mul(t.mul(0.001).oneMinus().saturate()).toVar()
-        const shadow = noise.g
-          .mul(0.66)
-          .add(detail.g.mul(0.27))
-          .add(wisp.g.mul(0.16))
-          .sub(0.335)
-          .max(0)
-          .mul(h.oneMinus().add(0.14))
-          .mul(-12.5)
-          .exp()
-        const lit = shadow.mul(0.78).add(h.mul(0.095)).mul(amount.mul(0.47).oneMinus())
-        const scatter = vec3(0.028, 0.05, 0.091)
-          .add(vec3(0.072, 0.088, 0.113).mul(h))
-          .add(vec3(1, 0.785, 0.592).mul(lit).mul(forwardLight.mul(2.45).add(0.98)))
-          .mul(sun)
-        const coverage = amount.mul(stride).mul(-0.145).exp().oneMinus().toVar()
+        const shadow = lightDepth.negate().exp().toVar()
+        const shell = depth.max(0).mul(-0.22).exp().toVar()
+        const ambient = vec3(0.045, 0.067, 0.105).add(vec3(0.155, 0.201, 0.293).mul(sky))
+        const direct = shadow.mul(shell.mul(0.62).add(0.33)).mul(forwardLight.mul(1.85).add(1.03))
+        const scatter = ambient.add(vec3(1, 0.748, 0.49).mul(direct)).mul(sun)
+        const skip = inside.negate().sub(4).mul(jitter.mul(0.14).add(0.58))
+        const walk = stride.max(skip).min(stop.sub(t)).toVar()
+        const coverage = amount.mul(walk).mul(-0.28).exp().oneMinus().toVar()
         radiance.addAssign(scatter.mul(trans).mul(coverage))
         trans.mulAssign(coverage.oneMinus())
-        t.addAssign(stride)
+        t.addAssign(walk)
       })
     })
     // A distant bank catches warm grazing light behind the hanging spires.
@@ -164,26 +185,28 @@ export function airlight(distance, level, film) {
         .and(trans.greaterThan(0.015))
         .and(dir.z.lessThan(-0.04)),
       () => {
-        const count = film ? 29 : level ? 17 : 10
+        const count = film ? 52 : level ? 26 : 15
         const step = far.sub(near).div(count).toVar()
         const t = near.add(jitter.mul(step)).toVar()
         Loop(count, () => {
+          If(trans.lessThan(0.002), () => {
+            Break()
+          })
           const p = origin.add(dir.mul(t)).toVar()
           const q = p.add(vec3(clock.mul(-0.56), 0, clock.mul(0.6)))
-          const n = texture3D(field, q.div(315)).level(0).toVar()
-          const fine = texture3D(field, q.yzx.div(84)).level(0).r
-          const profile = p.y
-            .sub(194)
-            .abs()
-            .div(127)
-            .oneMinus()
-            .saturate()
-            .mul(p.z.add(175).abs().div(161).oneMinus().saturate())
-          const wet = n.r.mul(0.73).add(fine.mul(0.27)).add(profile.mul(0.45)).sub(0.597).max(0)
-          const cover = wet.mul(step).mul(profile).mul(-0.086).exp().oneMinus().toVar()
-          const rim = n.g.mul(0.85).oneMinus()
-          const lit = vec3(0.133, 0.148, 0.19)
-            .add(vec3(0.48, 0.236, 0.096).mul(rim))
+          const n = texture3D(field, q.div(162)).level(0).toVar()
+          const fine = texture3D(field, q.yzx.div(56)).level(0).r
+          // An inverted cloud deck above the far districts. Its illuminated
+          // crests face down toward the artificial sun at the axis.
+          const coords = vec3(p.x.mul(0.55).add(410), float(412).sub(p.y), p.z.mul(-2.19).sub(8))
+          const layer = texture3D(shapes, coords.add(n.brg.sub(0.52).mul(33)).div(vec3(...extent)))
+            .level(0)
+            .toVar()
+          const depth = layer.r.sub(0.5).mul(51).add(n.r.sub(0.52).mul(34)).add(fine.sub(0.5).mul(17))
+          const cover = depth.add(3).mul(0.076).saturate().mul(step).mul(-0.158).exp().oneMinus().toVar()
+          const rim = layer.g.mul(-5).exp().mul(n.g.oneMinus().add(0.24))
+          const lit = vec3(0.075, 0.107, 0.156)
+            .add(vec3(0.65, 0.365, 0.19).mul(rim))
             .mul(sun)
           radiance.addAssign(lit.mul(cover).mul(trans))
           trans.mulAssign(cover.oneMinus())

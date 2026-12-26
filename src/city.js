@@ -1,3 +1,4 @@
+import { waterfront, skyline, reserve, landmarkSite, opposite } from './waterfront.js'
 import { frontage, tile } from './materials.js'
 import * as T from 'three/webgpu'
 import {
@@ -67,9 +68,32 @@ function tower(batch, facades, rand, s, z, w, d, h, detail, hero = false) {
     shape = round ? oct : cube
   const style = h < 13 ? 0 : h < 29 ? 1 + Math.floor(rand() * 2) : 2 + Math.floor(rand() * 4)
   const glass =
-      hero || (detail && Math.abs(s) < 175 && z > 280 && z < 930) ? facades.near(h, w, round) : facades[style],
+      hero || (detail && Math.abs(s) < 175 && z > 280 && z < 930)
+        ? facades.near(h, w, round)
+        : facades[style],
     neon = rand() > 0.47 ? amber : cool
-  const piece = (mat, y, width, height, depth, g = shape) => batch.block(mat, s, y, z, width, height, depth, g)
+  const piece = (mat, y, width, height, depth, g = shape) =>
+    batch.block(mat, s, y, z, width, height, depth, g)
+  // More variety on smaller parcels without multiplying the number of batches.
+  const type = Math.abs(Math.round(s * 3 + z)) % 9
+  if (!hero && h > 8 && type < 3) {
+    const height = h * 0.28
+    piece(glass, h * 0.36, w, h * 0.72, d)
+    piece(crown, h * 0.72, w * 1.045, 0.24, d * 1.045)
+    batch.block(
+      glass,
+      s,
+      h - height / 2,
+      z,
+      w * 0.71,
+      height,
+      d * 0.71,
+      type === 2 ? oct : shape,
+      type === 1 ? 0.42 : 0,
+    )
+    piece(rail, h, w * 0.73, 0.26, d * 0.73, type === 2 ? oct : shape)
+    return
+  }
   piece(glass, h / 2, w, h, d)
   if (!detail) return
   piece(crown, h + 0.08, w * 1.02, 0.25, d * 1.02)
@@ -176,42 +200,15 @@ export function buildCity(city, quality, maps) {
     [48, 245, 15, 16, 85],
   ]
   for (const args of towers) tower(b, facades, rand, ...args, true, true)
-  // A skyline and transport viaducts on the opposite deck. Local up points
-  // back down into the frame as the camera clears the lower weather layer.
+  waterfront(city, b, facades, quality,maps)
+  skyline(b, facades,maps)
   const far = rng(6325)
-  for (let i = -18; i <= 18; i++) {
-    const s = arc / 2 + i * 24
-    const h = 56 + far() ** 2 * 106
-    tower(b, facades, far, s, 37 + far() * 142, 8 + far() * 8, 9 + far() * 8, h, true, true)
-    tower(b, facades, far, s, -158 + far() * 120, 11 + far() * 7, 10 + far() * 9, 57 + far() * 94, true, true)
-    if (i % 3 === 0) tower(b, facades, far, s, 240 + far() * 51, 11, 14, h * 0.87, true, true)
-  }
-  for (let j = 0; j < 3; j++)
-    for (let i = -55; i < 55; i++) {
-      const point = (i, h) =>
-        floor(arc / 2 + i * 10, h + 6 * Math.sin(i * 0.16 + j), 202 + j * 51 + 13 * Math.sin(i * 0.12))
-      const y = 27 + 10 * j
-      b.beam(crown, point(i, y), point(i + 1, y), 2.1, 2.1)
-      b.beam(j ? ivory : amber, point(i, y + 1.18), point(i + 1, y + 1.18), 0.17)
-      if (i % 3 === 0) b.beam(rail, point(i, 0), point(i, y), 1.12, 1.16)
-    }
-  // Landmarks break the horizon well below the peripheral districts.
-  for (const [x, z, w, h] of [
-    [-231, -54, 30, 166],
-    [-166, 108, 25, 203],
-    [-129, -84, 16, 138],
-    [-67, 12, 15, 158],
-    [44, 18, 22, 145],
-    [114, 44, 21, 185],
-    [189, 41, 21, 193],
-    [248, 86, 14, 142],
-  ]) {
-    const s = arc / 2 + x
-    tower(b, facades, far, s, z, w, w * 0.91, h, true, true)
-    for (let j = 0; j < 5; j++) {
-      const a = h * 0.29 + j * 0.115 * h
-      b.block(crown, s, a, z, w * 1.13, 1.76, w * 1.015)
-      b.block(j % 3 === 0 ? amber : ivory, s, a + 0.9, z, w * 1.09, 0.24, w)
+  for (let i = -23; i <= 23; i++) {
+    const s = arc / 2 + i * 22
+    for (const z of [far() * 115 - 2, far() * 105 - 156]) {
+      if (landmarkSite(s, z) || reserve(s, z)) continue
+      const h = 21 + far() ** 2 * 73
+      tower(b, facades, far, s, z, 6 + far() * 9, 8 + far() * 6, h, true)
     }
   }
   const cells = quality === 0 ? 110 : 154
@@ -219,6 +216,7 @@ export function buildCity(city, quality, maps) {
     const s = (i / cells - 0.5) * arc
     for (let j = 0; j < 214; j++) {
       const z = j * 21 - 2235
+      if (reserve(s, z) || landmarkSite(s, z)) continue
       const curved = (s + arc) % arc
       const street = Math.round((curved - 94) / 162)
       if (
@@ -249,7 +247,10 @@ export function buildCity(city, quality, maps) {
         const p = z + (count > 1 ? (Math.floor((n * 2) / count) - 0.5) * 9.6 : 0) + (rand() - 0.5) * 3
         const w = (count > 2 ? 3.1 : 5.5) * (1 + rand() * 0.97)
         const d = (count > 1 ? 3.9 : 6.9) * (1 + rand() * 0.94)
-        const h = 2 + Math.pow(rand(), 2.6) * (5 + Math.pow(density, 2) * 57)
+        const h =
+          2 +
+          Math.pow(rand(), 2.6) *
+            (5 + Math.pow(density, 2) * (Math.abs(opposite(x)) < 480 && p > 30 && p < 450 ? 22 : 57))
         tower(b, facades, rand, x, p, w, d, h, near || h > 34 || (quality === 2 && h > 20))
       }
     }
@@ -257,6 +258,7 @@ export function buildCity(city, quality, maps) {
   // The ordinary street and tree canopy follow local gravity, including overhead.
   for (let i = 0; i < 17; i++) {
     const z = -2080 + i * 260
+    if (z === 260) continue
     for (const delta of [-1.2, 1.2]) ring(city, 398.1, z + delta, 0.148, i % 3 ? amber : ivory)
     ring(city, 399, z, 1.68, dark)
   }
@@ -306,7 +308,13 @@ export function buildCity(city, quality, maps) {
         s = boulevard(z)
       b.block(stone, s + sign * 12, 2.07, z, 0.52, 4.16, 0.8)
       b.block(rail, s + sign * 12, 4.1, z, 3.7, 0.38, 1.56)
-      b.beam(dark, floor(s + sign * 12, 3.94, z), floor(boulevard(z + 8) + sign * 12, 3.94, z + 8), 0.63, 0.44)
+      b.beam(
+        dark,
+        floor(s + sign * 12, 3.94, z),
+        floor(boulevard(z + 8) + sign * 12, 3.94, z + 8),
+        0.63,
+        0.44,
+      )
       for (const edge of [-1, 1])
         b.beam(rail, floor(s + sign * 12, 2.5, z), floor(s + sign * 12 + edge * 1.5, 4.1, z), 0.23, 0.6)
       if (z < 0 || z > 1040) continue
@@ -372,13 +380,26 @@ export function buildCity(city, quality, maps) {
       const yaw = Math.atan((boulevard(z + 1) - boulevard(z - 1)) / 2)
       const bay = (m, x, y, w, dy, d) =>
         b.block(m, s + x * dir, y, z - x * dir * Math.sin(yaw), w, dy, d, cube, yaw)
-      bay(facades.near(h, 4, false), 0, 1.72 + h / 2, 4, h, 4)
+      bay(
+        facades.near(
+          h,
+          4,
+          false,
+          (j + (dir > 0 ? 1 : 0)) % 5 < 2 ? 'balcony' : j % 3 === 0 ? 'diagrid' : 'tower',
+        ),
+        0,
+        1.72 + h / 2,
+        4,
+        h,
+        4,
+      )
       bay(cladding, 0, 1.71 + h, 4.12, 0.12, 4.14)
       bay(lobby, 0, 1.33, 4, 0.78, 4.02)
       bay(cladding, -0.32, 1.78, 4.3, 0.08, 4.13)
       bay(ivory, -2.34, 1.727, 0.025, 0.017, 3.93)
       for (let k = 1; k < h * 2; k++)
-        if (k % 4 === 0 || j % 4 === 0) bay(k % 4 === 0 ? cladding : crown, 0, 1.79 + k / 2, 4.18, 0.046, 4.12)
+        if (k % 4 === 0 || j % 4 === 0)
+          bay(k % 4 === 0 ? cladding : crown, 0, 1.79 + k / 2, 4.18, 0.046, 4.12)
       for (let k = -2; k <= 2; k++) {
         const d = k * 0.92
         b.block(
@@ -415,6 +436,7 @@ export function buildCity(city, quality, maps) {
     for (let z = -2190; z < 2190; z += 14) {
       const s = route(z),
         x = route(z + 14)
+      if (reserve(s, z) || reserve(x, z + 14)) continue
       const h = i === 0 ? 6 : 2
       b.beam(dark, floor(s, h, z), floor(x, h, z + 14), 3.9, 1)
       b.beam(amber, floor(s - 1, h + 0.56, z), floor(x - 1, h + 0.56, z + 14), 0.115)

@@ -6,6 +6,10 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { R, floor, tau, spin, length, rng } from '../src/kit.js'
 import { director, chapter, shots, duration } from '../src/director.js'
+import { banks, origin, extent } from '../src/cumulus.js'
+import { antipode, river, bank, reserve, waterfront, skyline } from '../src/waterfront.js'
+import { Batch } from '../src/kit.js'
+import { Texture, Group, MeshStandardMaterial, Matrix4, Vector3 } from 'three/webgpu'
 
 test('one revolution closes the 8 km diameter habitat and gravity points radially', () => {
   assert.equal(R * 2 * 10, 8000)
@@ -47,7 +51,9 @@ test('the street camera stays outside the bus, rises past the roofline and looks
     const arc = Math.atan2(eye.x, -eye.y) * R
     const aboveRoad = R - Math.hypot(eye.x, eye.y) - 1
     assert.ok(aboveRoad > 0.08)
-    assert.ok(Math.abs(z - eye.z) > 0.65 || aboveRoad > 0.38 || Math.abs(arc - boulevard(eye.z) - 2.53) > 0.18)
+    assert.ok(
+      Math.abs(z - eye.z) > 0.65 || aboveRoad > 0.38 || Math.abs(arc - boulevard(eye.z) - 2.53) > 0.18,
+    )
   }
   const d = director(21.25)
   assert.ok(d.aim.clone().sub(d.eye).normalize().y > 0.9)
@@ -78,7 +84,7 @@ test('cloud density is a repeatable 3-D field with independent layers', () => {
 test('a continuous shot flies from the road through the weather deck and into the axial lock', () => {
   assert.ok(director(19).eye.y < cloudFloor)
   assert.ok(director(21).eye.y > cloudFloor && director(21).eye.y < -218)
-  assert.ok(director(28).eye.y > cloudTop)
+  assert.ok(director(32).eye.y > cloudTop)
   assert.equal(director(24).exposure, 1)
   assert.ok(director(52.8).eye.z < -2200)
   for (let frame = 1; frame < 53 * 24; frame++) {
@@ -91,5 +97,68 @@ test('a continuous shot flies from the road through the weather deck and into th
   for (const cut of [53, 66]) {
     assert.equal(director(cut).exposure, 0)
     assert.equal(director(cut + 1).exposure, 1)
+  }
+})
+
+test('dense updraft, open sky and slow glide at the reveal on all quality levels', () => {
+  for (const level of [0, 1, 2]) {
+    const map = banks(level),
+      { width, height, depth, data } = map.image
+    const sample = (t) => {
+      const [x, y, z] = director(t)
+        .eye.toArray()
+        .map((p, i) => Math.floor(((p - origin[i]) * [width, height, depth][i]) / extent[i]))
+      const o = 4 * ((z * height + y) * width + x)
+      return data.slice(o, o + 3)
+    }
+    for (const t of [22.75, 23, 23.125]) {
+      const [density, sunDepth] = sample(t)
+      assert.ok(density > 186 && sunDepth > 80)
+    }
+    for (const t of [24, 25, 26, 27]) assert.ok(sample(t)[0] < 32)
+    map.dispose()
+  }
+  const speed = (t) => director(t - 1 / 48).eye.distanceTo(director(t + 1 / 48).eye) * 24
+  assert.ok(speed(23.35) > 6 * speed(26))
+  assert.ok(director(26).fov > director(23.25).fov + 12)
+})
+test('the waterfront reserve is continuous across the antipode and free of random towers', () => {
+  for (let x = -720; x < 720; x++) {
+    const s = antipode + x
+    assert.ok(bank(x, -1) < river(x) && river(x) < bank(x, 1))
+    assert.ok(Math.abs(river(x) - river(x + 1)) < 1.3)
+    for (const z of [bank(x, -1), river(x), bank(x, 1)]) {
+      assert.ok(reserve(s, z) && reserve(s - tau * R, z))
+      assert.ok(!reserve(s, z + 140))
+    }
+  }
+})
+test('the river approach stays clear of the landmark structures and bridges', () => {
+  const g = new Group(),
+    b = new Batch()
+  const mat = new MeshStandardMaterial()
+  const facades = Object.assign(Array(6).fill(mat), { near: () => mat })
+  const maps = { meadow: new Texture(), panels: new Texture() }
+  waterfront(g, b, facades, 0, maps)
+  skyline(b, facades, maps)
+  assert.ok(b.finish(g) > 1000)
+  const inv = new Matrix4(),
+    center = new Vector3(),
+    position = new Vector3()
+  const path = Array.from({ length: 193 }, (_, i) => director(32 + i / 24).eye)
+  for (const obj of g.children) {
+    if (!obj.isInstancedMesh) continue
+    for (let i = 0; i < obj.count; i++) {
+      obj.getMatrixAt(i, inv)
+      center.setFromMatrixPosition(inv)
+      assert.ok(center.toArray().every(Number.isFinite))
+      if (Math.abs(center.x) > 120 || center.y > 370) continue
+      inv.invert()
+      for (const p of path) {
+        position.copy(p).applyMatrix4(inv)
+        const { x, y, z } = position
+        assert.ok(Math.max(Math.abs(x), Math.abs(y), Math.abs(z)) > 0.5)
+      }
+    }
   }
 })
