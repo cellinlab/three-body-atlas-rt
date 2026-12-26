@@ -67,7 +67,7 @@ function hull(group, paint) {
   shell.computeVertexNormals()
   mesh(group, shell, alloy(paint, 0.44, 0.3, { side: T.DoubleSide }))
 }
-function launch(color, maps) {
+export function launch(color, maps) {
   const g = new T.Group(),
     b = new Batch()
   hull(g, color)

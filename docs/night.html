@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>亚洲一号 · 熄灯之后</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100svh;
+        display: grid;
+        place-items: center;
+        color: #f2eee5;
+        background: #080d13;
+        font:
+          15px/1.6 system-ui,
+          sans-serif;
+      }
+      main {
+        width: min(96vw, 2000px);
+        margin: 3vh auto;
+      }
+      header,
+      footer,
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      header {
+        margin: 0 0 18px;
+        align-items: baseline;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(21px, 2.5vw, 32px);
+        font-weight: 500;
+        letter-spacing: 0.08em;
+      }
+      small {
+        font:
+          12px ui-monospace,
+          monospace;
+        letter-spacing: 0.15em;
+        color: #c1b9ae;
+      }
+      figure {
+        --cut: 39%;
+        margin: 0;
+        position: relative;
+        aspect-ratio: 160/67;
+        overflow: hidden;
+        isolation: isolate;
+        outline: 1px solid #34404d;
+      }
+      img,
+      input {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        user-select: none;
+        margin: 0;
+        display: block;
+      }
+      #before {
+        clip-path: inset(0 calc(100% - var(--cut)) 0 0);
+      }
+      input {
+        opacity: 0;
+        cursor: ew-resize;
+        touch-action: pan-y;
+      }
+      figure:focus-within {
+        outline: 2px solid #ebb672;
+      }
+      i {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: var(--cut);
+        width: 1px;
+        background: #ffdfa4;
+        pointer-events: none;
+      }
+      i::after {
+        content: '‹  ›';
+        position: absolute;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        color: #fff3cd;
+        width: 38px;
+        height: 38px;
+        border: 1px solid #ffdfa4;
+        border-radius: 50%;
+        text-align: center;
+        background: #071322d9;
+        font: 22px/34px system-ui;
+        white-space: pre;
+      }
+      footer {
+        margin-top: 17px;
+        color: #b7c4ce;
+      }
+      nav {
+        gap: 8px;
+      }
+      button {
+        padding: 7px 12px;
+        cursor: pointer;
+        background: transparent;
+        border: 1px solid #485161;
+        color: #eee;
+        border-radius: 4px;
+        font: inherit;
+        font-size: 14px;
+      }
+      button:hover,
+      button[aria-pressed='true'] {
+        color: #ffe5b5;
+        border-color: #bc9558;
+        background: #2e2419;
+      }
+      p {
+        margin: 0;
+        font-size: 14px;
+      }
+      @media (max-width: 680px) {
+        main {
+          width: 95vw;
+        }
+        small {
+          font-size: 10px;
+        }
+        footer {
+          gap: 18px;
+        }
+        header {
+          gap: 0;
+        }
+        button {
+          font-size: 13px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>亚洲一号 · 熄灯之后</h1>
+        <small>THREERT &nbsp; / &nbsp; 2560 × 1072</small>
+      </header>
+      <figure>
+        <img src="axis-06.jpg" alt="第六版，街道和屋顶沿筒壁展开，形成明暗不同的灯群" />
+        <img src="axis-05.jpg" alt="第五版，楼宇隐在暗处，远处能看见港口" id="before" />
+        <i aria-hidden="true"></i>
+        <input type="range" min="0" max="100" value="39" aria-label="左侧第五版画面所占比例" />
+      </figure>
+      <footer>
+        <p>拖动分隔线对比同一机位。左侧为第五版，右侧为第六版。</p>
+        <nav aria-label="画面对比">
+          <button value="100">第五版</button><button value="50">左右对照</button
+          ><button value="0">第六版</button>
+        </nav>
+      </footer>
+    </main>
+    <script>
+      const slider = document.querySelector('input')
+      const buttons = document.querySelectorAll('button')
+      function split(value) {
+        slider.value = value
+        document.querySelector('figure').style.setProperty('--cut', value + '%')
+        slider.setAttribute('aria-valuetext', '第五版 ' + value + '%，第六版 ' + (100 - value) + '%')
+        for (const button of buttons)
+          button.setAttribute('aria-pressed', String(button.value === String(value)))
+      }
+      slider.oninput = () => split(slider.value)
+      for (const button of buttons) button.onclick = () => split(button.value)
+      split(slider.value)
+    </script>
+  </body>
+</html>

@@ -32,8 +32,8 @@ cat > "$app/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>AtlasRT</string>
   <key>CFBundleName</key><string>Three Body Atlas RT</string>
   <key>CFBundleIdentifier</key><string>com.cellinlab.atlasrt</string>
-  <key>CFBundleVersion</key><string>5</string>
-  <key>CFBundleShortVersionString</key><string>0.5.0</string>
+  <key>CFBundleVersion</key><string>6</string>
+  <key>CFBundleShortVersionString</key><string>0.6.0</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleIconFile</key><string>Atlas</string>
   <key>NSHighResolutionCapable</key><true/>

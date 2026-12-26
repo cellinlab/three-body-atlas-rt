@@ -3,7 +3,7 @@ import { alloy } from './kit.js'
 
 export async function materials() {
   const loader = new T.TextureLoader()
-  const names = ['tower', 'street', 'foliage', 'bus', 'panels', 'lobby', 'balcony', 'diagrid', 'meadow']
+  const names = ['tower', 'street', 'foliage', 'bus', 'panels', 'lobby', 'balcony', 'diagrid', 'meadow', 'cafe']
   const entries = await Promise.all(
     names.map(async (name) => {
       const map = await loader.loadAsync('./maps/' + name + (name === 'foliage' ? '.webp' : '.jpg'))

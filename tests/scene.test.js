@@ -8,6 +8,9 @@ import { R, floor, tau, spin, length, rng } from '../src/kit.js'
 import { director, chapter, shots, duration } from '../src/director.js'
 import { banks, origin, extent } from '../src/cumulus.js'
 import { antipode, river, bank, reserve, waterfront, skyline } from '../src/waterfront.js'
+import { districtLights } from '../src/beacons.js'
+import { population, place, streetLife } from '../src/residents.js'
+import { timetable, driving, crossingTraffic } from '../src/crossing.js'
 import { wave, riverSurface } from '../src/water.js'
 import { archHeight, channel, halfWidth, waterLevel } from '../src/channel.js'
 import { routes, sailing } from '../src/ferries.js'
@@ -23,11 +26,11 @@ test('one revolution closes the 8 km diameter habitat and gravity points radiall
     assert.ok(Math.abs(floor(s, 10, 0).length() - 390) < 1e-8)
   }
 })
-test('deterministic lots and seven navigation markers', () => {
+test('deterministic lots and eight navigation markers', () => {
   const a = rng(5),
     b = rng(5)
   for (let i = 0; i < 500; i++) assert.equal(a(), b())
-  assert.equal(shots.length, 7)
+  assert.equal(shots.length, 8)
   shots.forEach(([start], i) => {
     assert.equal(chapter(start), i)
     if (i) assert.equal(chapter(start - 0.001), i - 1)
@@ -89,15 +92,15 @@ test('a continuous shot flies from the road through the weather deck and into th
   assert.ok(director(21).eye.y > cloudFloor && director(21).eye.y < -218)
   assert.ok(director(32).eye.y > cloudTop)
   assert.equal(director(24).exposure, 1)
-  assert.ok(director(72.8).eye.z < -2200)
-  for (let frame = 1; frame < 73 * 24; frame++) {
+  assert.ok(director(88.8).eye.z < -2200)
+  for (let frame = 1; frame < 89 * 24; frame++) {
     const a = director((frame - 1) / 24),
       b = director(frame / 24)
     assert.ok(a.eye.distanceTo(b.eye) < 13)
     assert.ok(a.aim.sub(a.eye).angleTo(b.aim.sub(b.eye)) < 0.041)
-    if (frame < 72 * 24) assert.equal(b.exposure, 1)
+    if (frame < 88 * 24) assert.equal(b.exposure, 1)
   }
-  for (const cut of [73, 86]) {
+  for (const cut of [89, 102]) {
     assert.equal(director(cut).exposure, 0)
     assert.equal(director(cut + 1).exposure, 1)
   }
@@ -141,14 +144,22 @@ test('the river approach stays clear of the landmark structures and bridges', ()
     b = new Batch()
   const mat = new MeshStandardMaterial()
   const facades = Object.assign(Array(6).fill(mat), { near: () => mat })
-  const maps = { meadow: new Texture(), panels: new Texture(), foliage: new Texture(), lobby: new Texture() }
+  const maps = {
+    meadow: new Texture(),
+    panels: new Texture(),
+    foliage: new Texture(),
+    lobby: new Texture(),
+    cafe: new Texture(),
+    bus: new Texture(),
+    street: new Texture(),
+  }
   waterfront(g, b, facades, 0, maps)
   skyline(b, facades, maps)
   assert.ok(b.finish(g) > 1000)
   const inv = new Matrix4(),
     center = new Vector3(),
     position = new Vector3()
-  const path = Array.from({ length: 793 }, (_, i) => director(30 + i / 24).eye)
+  const path = Array.from({ length: 1177 }, (_, i) => director(30 + i / 24).eye)
   for (const obj of g.children) {
     if (!obj.isInstancedMesh) continue
     for (let i = 0; i < obj.count; i++) {
@@ -204,7 +215,7 @@ test('the roll settles above the river and the camera crosses beneath the deck, 
     const t = f / 24
     const { eye, roll } = director(t)
     assert.ok(Math.abs(roll - director(t - 1 / 24).roll) < 0.035)
-    if (t < 38 || t > 52) continue
+    if (t < 38 || t > 49.6) continue
     const x = Math.atan2(-eye.x, eye.y) * R
     const h = R - Math.hypot(eye.x, eye.y)
     assert.ok(Math.abs(eye.z - river(x)) < halfWidth(x) * 0.1)
@@ -220,4 +231,98 @@ test('the roll settles above the river and the camera crosses beneath the deck, 
     }
   }
   assert.ok(under >= 30)
+})
+
+test('under the bridge, across the quay and down the road without touching walkers or vehicles', () => {
+  const people = population(),
+    fleet = timetable()
+  assert.ok(
+    people.some((p) => p.mode === 'sit') &&
+      people.some((p) => p.zone === 'bus') &&
+      people.some((p) => p.zone === 'dock'),
+  )
+  assert.ok(fleet.some((p) => p.bus && p.speed > 0) && fleet.some((p) => p.bus && p.speed < 0))
+  for (let i = 0; i <= 79 * 24; i++) {
+    const t = i / 24
+    if (t > 18 && t < 35) continue
+    const { eye } = director(t)
+    const x = Math.atan2(-eye.x, eye.y) * R
+    if (t >= 56.2 && t <= 67) {
+      const u = bank(x, -1) - eye.z
+      assert.ok(u > 2.07 && u < 3.22)
+      assert.ok(R - Math.hypot(eye.x, eye.y) - 1.116 > 0.16)
+    }
+    if (t >= 46 && t < 54) {
+      for (const route of routes) {
+        const { x, offset } = sailing(route, t)
+        assert.ok(eye.distanceTo(channel(x, offset)) > 2)
+      }
+    }
+    for (const p of people) {
+      const { pos, up } = place(p, t)
+      assert.ok(eye.distanceTo(pos.addScaledVector(up, 0.16)) > 0.25)
+    }
+    for (const route of fleet) {
+      const { pos, dir, side } = driving(route, t)
+      const delta = eye.clone().sub(pos)
+      if (delta.length() > 1) continue
+      const ahead = Math.abs(delta.dot(dir)),
+        beside = Math.abs(delta.dot(side))
+      const over = delta.dot(dir.clone().cross(side))
+      assert.ok(
+        ahead > (route.bus ? 0.69 : 0.26) ||
+          beside > (route.bus ? 0.16 : 0.12) ||
+          over > (route.bus ? 0.42 : 0.21),
+      )
+    }
+  }
+})
+test('quayside poses and vehicle transforms survive a seek away from the street and back', () => {
+  for (const quality of [0, 2]) {
+    const g = new Group()
+    const pose = streetLife(g, quality),
+      drive = crossingTraffic(g)
+    function sample(t) {
+      pose(t, { position: director(t).eye })
+      drive(t)
+      return g.children.map(({ instanceMatrix, count }) => {
+        assert.ok(count <= instanceMatrix.count)
+        const matrices = instanceMatrix.array.slice(0, count * 16)
+        assert.ok(matrices.every(Number.isFinite))
+        return matrices
+      })
+    }
+    const initial = sample(60)
+    assert.ok(initial.every((batch) => batch.length > 0))
+    const next = sample(60.5)
+    assert.ok(next.every((batch, i) => batch.some((val, j) => initial[i][j] !== val)))
+    sample(77)
+    assert.deepEqual(sample(60), initial)
+  }
+})
+
+test('walkers and vehicles move while the night light field stays anchored', () => {
+  const t = 57,
+    walkers = population().filter((p) => p.mode === 'walk')
+  assert.deepEqual(population(), population())
+  for (const p of walkers) {
+    assert.ok(place(p, t).pos.distanceTo(place(p, t + 1).pos) > 0.07)
+  }
+  for (const v of timetable()) {
+    const { pos, dir } = driving(v, t)
+    assert.ok(Math.abs(dir.length() - 1) < 1e-7)
+    assert.ok(pos.distanceTo(driving(v, t + 1).pos) > 0.65)
+  }
+  const g = new Group(),
+    lamp = districtLights(g, 1)
+  lamp.roof(1, 80, 300, 6, 7)
+  const update = lamp.install()
+  update(0)
+  const sprite = g.getObjectByName('Occupied districts')
+  assert.ok(sprite.count > 5000 && sprite.material.depthTest && !sprite.material.depthWrite)
+  const count = sprite.count
+  update(1)
+  assert.equal(sprite.count, count)
+  assert.equal(director(72).night, 0)
+  assert.equal(director(78).night, 1)
 })

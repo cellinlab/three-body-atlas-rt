@@ -1,16 +1,17 @@
 import { V, floor, clamp, R } from './kit.js'
-import { antipode, river } from './channel.js'
+import { antipode, river, halfWidth } from './channel.js'
 import { boulevard } from './city.js'
 
-export const duration = 104
+export const duration = 120
 export const shots = [
   [0, '亚洲一号', 'ASIA ONE'],
   [16, '冲入云层', 'ASCENT'],
   [24, '倒悬之城', 'THE INVERTED CITY'],
   [36, '河上飞行', 'RIVER RUN'],
-  [63.8, '世界尽头', 'NORTH TERMINUS'],
-  [73.8, '木卫二', 'EUROPA'],
-  [86.8, '木星之影', 'IN THE SHADOW OF JUPITER'],
+  [51, '河畔晚市', 'THE QUAYSIDE'],
+  [79.8, '世界尽头', 'NORTH TERMINUS'],
+  [89.8, '木卫二', 'EUROPA'],
+  [102.8, '木星之影', 'IN THE SHADOW OF JUPITER'],
 ]
 export const chapter = (t) => shots.findLastIndex(([start]) => t >= start)
 const ease = (p) => p * p * (3 - 2 * p)
@@ -80,14 +81,41 @@ const passage = [
   [45.5, 65, 1.34, 0.18, -4.1, 90, 63, 180],
   [46.32, 60.9, 1.39, 0.24, -2.6, 90, 61, 180],
   [47.6, 48, 1.53, 0.48, 0.4, 90, 59, 180],
-  [50.2, 28, 1.73, 0.24, 1, 90, 56, 180],
-  [52.4, 10, 3.5, 0, -3, 90, 61, 180],
-  [53.8, -3, 15.2, 1, -12, 56, 65, 180],
-  [55.6, -19, 80, 2, -23, 37, 63, 181],
-  [57.4, -30, 199, 0, -22, 9, 59, 185],
-  [59.5, -20, 240, -85, -12, -8, 55, 185],
-  [61.1, 12, 263, -276, -8, -3, 54, 180],
-  [63, 35, 311, -382.04 - river(35), -2.3, 0, 54, 180],
+  [49.6, 32.5, 1.62, 0.12, 1.5, 90, 56, 180],
+  [50.7, 25.8, 1.89, -3.7, 4.2, 90, 55, 177],
+  [52.2, 20, 2.05, -11.8, 6.4, 90, 52, 175],
+  [53.4, 16.6, 1.94, -halfWidth(16.6) + 1.9, 8.4, 90, 51, 179],
+  [54.6, 14.95, 1.61, -halfWidth(14.95) - 1.04, 6, 90, 52, 183],
+  [56.2, 12.5, 1.38, -halfWidth(12.5) - 2.54, 3, 90, 54, 181],
+  [58.4, 9.4, 1.326, -halfWidth(9.4) - 2.84, 0, 90, 50, 180],
+  [60.35, 6.9, 1.304, -halfWidth(6.9) - 2.87, 2.6, 90, 47, 180],
+  [62.8, 3.4, 1.34, -halfWidth(3.4) - 2.73, 0.6, 90, 48, 180],
+  [65, -2, 1.425, -halfWidth(-2) - 2.59, -2.5, 90, 56, 180],
+  [67.3, -11.5, 1.86, -halfWidth(-11.5) - 2.52, -4, 90, 60, 180],
+  [68.8, -20, 4.2, -halfWidth(-20) - 1.4, -5, 90, 63, 179],
+  [70.2, -27, 21, -11, -4, 65, 65, 174],
+  [71.9, -32, 84, -2, 7, 41, 65, 171],
+  [73.5, -30, 165, 0, 14, 25, 65, 176],
+  [75.5, -20, 239, -85, 12, 4, 62, 185],
+  [77.1, 12, 263, -276, 5, -3, 56, 180],
+  [79, 35, 311, -382.04 - river(35), -2.3, 0, 54, 180],
+]
+// Looking a little earlier than the turn keeps the wharf in view during
+// the approach and lets the eye linger on the terrace as the street passes.
+const pan = [
+  [47, 35],
+  [48.4, 38],
+  [50.35, 56],
+  [52.25, 63],
+  [53.9, 57],
+  [55.9, 39],
+  [57.1, 43],
+  [59.7, 69],
+  [61.5, 67],
+  [63.5, 38],
+  [65.6, 33],
+  [68.5, 32],
+  [71.5, 21],
 ]
 // The up vector turns with the cylinder. Keep the same side of the roll
 // branch at pi, even through bends where the heading changes sign.
@@ -96,9 +124,11 @@ export function riverCamera(t) {
   const eye = floor(antipode + x, h, river(x) + offset)
   const a = x / R,
     rad = Math.PI / 180
-  const low = smooth(34.6, 37.8, t) * (1 - smooth(52.5, 56.8, t))
+  const low = smooth(34.6, 37.8, t) * (1 - smooth(68.5, 72.5, t))
   const up = V(Math.sin(a), -Math.cos(a), 0)
-  const tangent = V(Math.cos(a), Math.sin(a), (river(x - 9) - river(x + 1)) / 10).normalize()
+  const heading = Math.atan((river(x + 1) - river(x - 9)) / 10)
+  const turn = heading + (track(pan, t)[0] * rad - heading) * smooth(47.1, 48.9, t)
+  const tangent = V(Math.cos(a) * Math.cos(turn), Math.sin(a) * Math.cos(turn), -Math.sin(turn))
   const along = tangent.multiplyScalar(Math.cos(pitch * rad)).addScaledVector(up, -Math.sin(pitch * rad))
   const dir = V(
     Math.sin(yaw * rad) * Math.cos(pitch * rad),
@@ -123,11 +153,11 @@ export function coachZ(t) {
 }
 export function director(seconds) {
   // The inserted river passage ends before the three lamps switch off.
-  const time = seconds >= 56 ? seconds - 20 : Math.min(seconds, 36)
+  const time = seconds >= 72 ? seconds - 36 : Math.min(seconds, 36)
   const shot = chapter(seconds),
     cut = time < 43 ? 0 : time < 53 ? 1 : time < 66 ? 2 : 3
   let eye, aim, fov, roll
-  if (seconds >= 29.6 && seconds < 63) {
+  if (seconds >= 29.6 && seconds < 79) {
     ;({ eye, aim, fov, roll } = riverCamera(seconds))
   } else if (cut === 0) {
     const [h, x, path, tilt, yaw, angle, bank] = track(flight, time, 0, 132)

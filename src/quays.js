@@ -58,11 +58,12 @@ export function quays(b, maps, facades) {
     for (let i = -210; i < 365; i++) {
       const x = i * 0.5,
         q = x + 0.5
+      if (side < 0 && x >= 16 && x < 23) continue
       b.beam(wall, edge(x, 0.991, 0.1), edge(q, 0.991, 0.1), 0.32, 0.29)
       for (const h of [1.18, 1.264]) b.beam(structural, edge(x, h, 0.45), edge(q, h, 0.45), 0.014)
       b.block(sill, antipode + x, 1.19, bank(x, side) + side * 0.45, 0.019, 0.19, 0.019)
       if (i % 5 !== 0) continue
-      if (Math.abs(x - 65) < 5) continue
+      if (Math.abs(x - 65) < 5 || (side < 0 && x >= -45 && x < 29)) continue
       const z = bank(x, side) + side * 2.63
       b.block(structural, antipode + x, 1.45, z, 0.031, 0.93, 0.031, pin)
       b.block(bronze, antipode + x, 1.93, z, 0.064, 0.094, 0.094, oct)
@@ -79,7 +80,7 @@ export function quays(b, maps, facades) {
         (Math.abs(x - 110) < 12 && side > 0)
       )
         continue
-      const z = bank(x, side) + side * (7 + rand() * 2.1)
+      const z = bank(x, side) + side * (7 + rand() * 2.1 + (side < 0 && x > -47 && x < 29 ? 6 : 0))
       const slope = (bank(x + 1, side) - bank(x - 1, side)) * 0.5
       const theta = (x + antipode) / R,
         yaw = -Math.atan(slope)
@@ -137,6 +138,7 @@ export function quays(b, maps, facades) {
             0.16,
           )
       const roof = ht + 2.37
+      b.roof?.(antipode + x, roof + 1.39, z, w, d)
       box(wall, 0, roof, 0, w + 0.3, 0.29, d + 0.35, geo)
       box(neon, 0, roof - 0.178, 0, w + 0.27, 0.06, d + 0.33, geo)
       box(frame, w * 0.08, roof + 0.61, 0, w * 0.54, 1.14, d * 0.48, geo)
@@ -156,6 +158,9 @@ function bridge(b, wall) {
   for (let j = -18; j < 18; j++) {
     const t = j / 18,
       v = (j + 1) / 18
+    b.beam(graphite, deck(0, t, 0.335), deck(0, v, 0.335), 5.66, 0.052)
+    for (const u of [-1.47, 0, 1.47])
+      b.beam(sill, deck(u, t, 0.364), deck(u, (v + t) / 2, 0.364), 0.035, 0.005)
     for (const side of [-1, 1]) {
       for (const p of [1.71, 2.93]) {
         b.beam(wall, deck(p * side, t, 0), deck(p * side, v, 0), 1.2, 0.62)
@@ -164,8 +169,8 @@ function bridge(b, wall) {
       const u = 3.54 * side
       b.beam(sill, deck(u, t, 0), deck(u, v, 0), 0.13, 0.72)
       b.beam(amber, deck(u + 0.081 * side, t, -0.22), deck(u + 0.081 * side, v, -0.22), 0.061)
-      b.beam(structural, deck(u, t, 0.51), deck(u, v, 0.51), 0.028)
-      b.beam(structural, deck(u, t, 0.34), deck(u, t, 0.51), 0.036)
+      b.beam(structural, deck(u, t, 0.441), deck(u, v, 0.441), 0.013)
+      b.beam(structural, deck(u, t, 0.34), deck(u, t, 0.441), 0.036)
       if (j % 3 === 0) b.beam(cafe, deck(side * 2.4, t, -0.45), deck(side * 2.4, v, -0.45), 0.058)
     }
     b.beam(structural, deck(-3.5, t, -0.36), deck(3.5, t, -0.36), 0.17, 0.21)

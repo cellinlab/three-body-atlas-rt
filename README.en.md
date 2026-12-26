@@ -11,17 +11,23 @@ Follow a city bus through Asia One. Eight kilometres overhead, another neighbour
 | --- | --- | --- |
 | ![Reflections](docs/coach.jpg) | ![Spaceport](docs/ice.jpg) | ![Habitats](docs/shadow.jpg) |
 
-An unofficial interpretation of the Bunker World in Liu Cixin’s *Death’s End*. The 104-second tour follows a fictional resident’s memory of the bus home. [Production notes](docs/materials.md) document volumetric clouds, textures, Mandarin narration, transit announcements and original score. All stills were captured in ThreeRT.
+An unofficial interpretation of the Bunker World in Liu Cixin’s *Death’s End*. The 120-second tour follows a fictional resident’s memory of the bus home. [Production notes](docs/materials.md) document volumetric clouds, textures, Mandarin narration, transit announcements and original score. All stills were captured in ThreeRT.
 
 ## Explore
 
-Space plays or pauses. Keys 1–7 jump to the boulevard, ascent, inverted city, river run, north terminus, Europa and Jupiter. Left and right seek three seconds. H hides the controls. M toggles sound. Try the wet road at 00:12, the orchestral entrance as the camera clears the cumulus at 00:23.4, and the half roll starting at 00:28. At 00:39 the camera catches up with a ferry. Follow its wake through the [riverfront](src/quays.js), slip under the bridge at 00:45.5 and climb towards the axis. Look for the shuttle crossing Europa after 01:14.
+Space plays or pauses. Keys 1–8 jump to the boulevard, ascent, inverted city, river run, quayside, north terminus, Europa and Jupiter. Left and right seek three seconds. H hides the controls. M toggles sound. Try the wet road at 00:12, the orchestral entrance as the camera clears the cumulus at 00:23.4, and the half roll starting at 00:28. Follow a ferry past the traffic on the cable-stayed bridge and go under the deck at 00:45.5. At 00:52 the camera banks towards the ferry landing. Listen for footsteps and cups on the café terrace at 01:00. Rise back towards the axis at 01:09 and watch the rooftop lights emerge as the three suns switch off. The first cut comes at 01:29. Look for the shuttle crossing Europa after 01:30.
 
 Drag or press F to take over. Use WASD, Q/E, Shift and the wheel or pinch gesture. R returns to the tour. Free flight has no collision detection. A cut separates interior and exterior views.
 
-![Ferry wake and bridge reflections rendered in ThreeRT](docs/river.jpg)
+| Bridge traffic | Under the deck | Ferry landing |
+| --- | --- | --- |
+| ![Bridge traffic](docs/river.jpg) | ![Reflections](docs/bridge.jpg) | ![Landing](docs/landing.jpg) |
 
-![Under the deck in ThreeRT](docs/bridge.jpg)
+![The evening café terrace in ThreeRT](docs/quay.jpg)
+
+![Rooftop beacons along the cylinder at night](docs/night.jpg)
+
+[Compare the two night renders](docs/night.html) by opening the file locally. Both frames use the same camera pose.
 
 ## Browser
 
@@ -32,7 +38,7 @@ npm ci
 npm run dev
 ```
 
-Open the local URL printed by Vite. Add `?t=16&play` to autoplay muted on the ascent, or `?detail=low` to reduce scene density. Use `?t=39` to start paused behind the ferry. The browser approximates water reflections with a local tangent plane. Native hybrid ray tracing uses the desktop host below.
+Open the local URL printed by Vite. Add `?t=16&play` to autoplay muted on the ascent, or `?detail=low` to reduce scene density. Use `?t=51` to approach the landing or `?t=77` for the lights at night. The browser approximates water reflections with a local tangent plane. Native hybrid ray tracing uses the desktop host below.
 
 ## ThreeRT on Mac
 
@@ -51,7 +57,7 @@ Allow time for shader compilation. Press ? to see the renderer status. Rebuild a
 
 ## Export and test
 
-With FFmpeg and libx264, run `npm run film -- 21.75 56.5` for the cloud breakthrough, roll and bridge crossing, or `npm run film` for the entire tour. Output is a 2560 × 1072 movie at 24 fps with Mandarin narration, an original score and stereo effects under out. The temporary PNG sequence needs several GB for the full tour. Existing video files are protected from overwrites.
+With FFmpeg and libx264, run `npm run film -- 36.25 78.833333` for the bridge, quayside and night sequence, or `npm run film` for the entire tour. Output is a 2560 × 1072 movie at 24 fps with Mandarin narration, an original score and stereo effects under out. The temporary PNG sequence needs several GB for the full tour. Existing video files are protected from overwrites.
 
 Run `npm test` and `npm run build && npm run test:browser` with Chrome installed. The native Metal renderer, shot export and app launch were tested on an Apple M5 Max. The offline frame rate says nothing about live performance.
 

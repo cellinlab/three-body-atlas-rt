@@ -1,8 +1,8 @@
 {
   "name": "Three Body Atlas RT",
   "id": "com.cellinlab.atlasrt",
-  "version": "0.5.0",
-  "build": 5,
+  "version": "0.6.0",
+  "build": 6,
   "renderer": "hybrid",
   "input": {"touch":{"needs":[],"controls":"page"}},
   "entry": "index.html",

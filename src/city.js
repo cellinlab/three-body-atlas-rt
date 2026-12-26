@@ -91,16 +91,18 @@ function tower(batch, facades, rand, s, z, w, d, h, detail, hero = false) {
       type === 2 ? oct : shape,
       type === 1 ? 0.42 : 0,
     )
+    batch.roof?.(s,h+.15,z,w,d)
     piece(rail, h, w * 0.73, 0.26, d * 0.73, type === 2 ? oct : shape)
     return
   }
   piece(glass, h / 2, w, h, d)
-  if (!detail) return
+  if (!detail) {batch.roof?.(s,h,z,w,d);return}
   piece(crown, h + 0.08, w * 1.02, 0.25, d * 1.02)
   piece(rand() < 0.5 ? stone : dark, h + 0.41, w * 0.57, 0.67, d * 0.6)
-  if (h < 15 && !hero) return
+  if (h < 15 && !hero) {batch.roof?.(s,h+.78,z,w,d);return}
   const top = h * (0.06 + rand() * 0.24)
   piece(hero ? facades.near(top, w * 0.72, round) : glass, h + top / 2, w * 0.72, top, d * 0.72)
+  batch.roof?.(s,h+top+.58,z,w,d)
   piece(crown, h + top, w * 0.76, 0.45, d * 0.76)
   piece(neon, h + top - 0.32, w * 0.751, 0.046, d * 0.751)
   piece(dark, h + top + 0.34, w * 0.56, 0.42, d * 0.56)
@@ -138,7 +140,7 @@ function tower(batch, facades, rand, s, z, w, d, h, detail, hero = false) {
     }
   }
 }
-export function buildCity(city, quality, maps) {
+export function buildCity(city, quality, maps, lights) {
   const surface = tile(maps.street, 8, 7500)
   const ripple = rng(41)
   const damp = texture(
@@ -187,6 +189,7 @@ export function buildCity(city, quality, maps) {
   const rand = rng(63482),
     b = new Batch(),
     facades = Array.from({ length: 6 }, (_, i) => facade(i))
+  b.roof = lights?.roof
   facades.near = frontage(maps)
   const towers = [
     [-27, 815, 9, 10, 108],

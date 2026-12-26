@@ -1,3 +1,6 @@
+import { crossingTraffic } from './crossing.js'
+import { streetLife } from './residents.js'
+import { districtLights } from './beacons.js'
 import { service } from './ferries.js'
 import { riverSurface } from './water.js'
 import { materials } from './materials.js'
@@ -29,9 +32,13 @@ async function init() {
   scene.add(city, space)
   scene.background = new T.Color(0x010309)
   const maps = await materials()
-  const count = buildCity(city, level, maps)
+  const lamps = districtLights(city, level)
+  const count = buildCity(city, level, maps, lamps)
+  const beacons = lamps.install()
   const water = riverSurface(city, native, level)
   const sail = service(city, maps)
+  const cars = crossingTraffic(city)
+  const pedestrians = streetLife(city, level)
   const sky = atmosphere(city)
   const road = transit(city, level, maps)
   const orbit = await exterior(space, city, level, maps)
@@ -79,17 +86,20 @@ async function init() {
       ? d.cut === 2
         ? 0.075
         : 6
-      : time < 18 || (time > 34 && time < 56)
+      : time < 18 || (time > 34 && time < 72)
         ? 0.022
         : 0.32
     camera.far = d.exterior ? 129000 : 6000
     camera.updateProjectionMatrix()
     if (d.exterior) orbit(d.story < 66 ? 46 + ((d.story - 53) * 11) / 13 : 57 + ((d.story - 66) * 15) / 18)
     else {
+      beacons(d.night)
       sky(d.story, d.night)
       road(time)
       water(time, camera)
       sail(time)
+      pedestrians(time, camera)
+      cars(time)
     }
     draw(d)
     if (frame++ === 1 || frame === 12) {

@@ -1,3 +1,4 @@
+import { market } from './market.js'
 import { quays, riverTrees } from './quays.js'
 import { tile } from './materials.js'
 import * as T from 'three/webgpu'
@@ -80,6 +81,10 @@ export function waterfront(city, b, facades, quality, maps) {
     const tall = rand() < 0.16,
       w = h * (tall ? 0.39 : 0.72 + rand() * 0.38)
     if (x > -203 && x < 248) {
+      if (z < river(x) && x > -49 && x < 32 && bank(x, -1) - z < 13) {
+        rand()
+        return
+      }
       if (Math.abs(z - river(x)) < halfWidth(x) + 6 || Math.abs(z - river(x)) > halfWidth(x) + 12)
         sapling(x, z, Math.min(h, 2.16))
       rand()
@@ -235,6 +240,7 @@ export function waterfront(city, b, facades, quality, maps) {
     }
   }
   quays(b, maps, facades)
+  market(city, b, maps, facades)
   // Cable-stayed crossings with a slightly arched roadway.
   for (const x of cross) {
     const w = halfWidth(x) + 8,
@@ -425,6 +431,14 @@ export function skyline(b, facades, maps) {
       }
     }
     const height = form === 3 ? h * 1.05 : h
+    b.roof?.(s, height + 1.3, z, w * 0.61, w * 0.6)
+    if (form < 3)
+      for (let i = 0; i < 12; i++) {
+        const a = (tau * i) / 12
+        const u = Math.cos(a) * w * 0.202
+        const v = Math.sin(a) * w * 0.192
+        b.add(i % 4 === 0 ? beacons : window, point(u, height + 1.61, v), 0.27, 0.21, 0.27, angle, pin)
+      }
     if (form === 3 || form === 4) {
       piece(steel, height + 8, 0.64, 16, 0.64, pin)
       piece(beacons, height + 16, 0.6, 0.52, 0.6, pin)
